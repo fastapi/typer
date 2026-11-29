@@ -1418,7 +1418,7 @@ def get_command_from_info(
             context_param_name=context_param_name,
             pretty_exceptions_short=pretty_exceptions_short,
         ),
-        params=params,
+        params=params,  # type: ignore
         help=use_help,
         epilog=command_info.epilog,
         short_help=command_info.short_help,
