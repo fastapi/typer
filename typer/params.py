@@ -347,7 +347,7 @@ def Option(
         Doc(
             """
             Help text for this CLI Option.
-            See [the tutorial about CLI Options with help](https://typer.tiangolo.com/tutorial/options/help/) for more dedails.
+            See [the tutorial about CLI Options with help](https://typer.tiangolo.com/tutorial/options/help/) for more details.
 
             **Example**
 
@@ -1075,7 +1075,7 @@ def Argument(
         Doc(
             """
             Help text for this CLI Argument.
-            See [the tutorial about CLI Arguments with help](https://typer.tiangolo.com/tutorial/arguments/help/) for more dedails.
+            See [the tutorial about CLI Arguments with help](https://typer.tiangolo.com/tutorial/arguments/help/) for more details.
 
             **Example**
 
