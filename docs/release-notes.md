@@ -4,6 +4,7 @@
 
 ### Internal
 
+* ⬆ Bump the python-packages group with 14 updates. PR [#2038](https://github.com/fastapi/typer/pull/2038) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump annotated-doc from 0.0.5 to 0.0.7. PR [#2039](https://github.com/fastapi/typer/pull/2039) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump the github-actions group with 3 updates. PR [#2037](https://github.com/fastapi/typer/pull/2037) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump pre-commit hooks. PR [#2040](https://github.com/fastapi/typer/pull/2040) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
