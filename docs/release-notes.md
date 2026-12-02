@@ -4,6 +4,7 @@
 
 ### Internal
 
+* ⬆ Bump pre-commit hooks. PR [#2040](https://github.com/fastapi/typer/pull/2040) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🔒️ Generate GH actions workflow lockfile and bump Zizmor. PR [#2026](https://github.com/fastapi/typer/pull/2026) by [@YuriiMotov](https://github.com/YuriiMotov).
 
 ## 0.29.3 (2026-11-25)
