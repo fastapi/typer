@@ -14,7 +14,6 @@ P = ParamSpec("P")
 
 R = TypeVar("R")
 T = TypeVar("T")
-_AnyCallable = Callable[..., Any]
 
 
 CmdType = TypeVar("CmdType", bound=Command)
