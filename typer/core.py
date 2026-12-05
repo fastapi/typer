@@ -277,6 +277,11 @@ def _get_default_string(
         and not default_value
     ):
         default_string = ""
+    elif isinstance(default_value, str) and default_value == "":
+        # Show an empty string default as "" so it is not dropped by the
+        # truthiness checks at the call sites. Matches Click's
+        # Option.get_help_record, which renders [default: ""].
+        default_string = '""'
     else:
         default_string = str(default_value)
     return default_string
