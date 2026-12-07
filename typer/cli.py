@@ -56,7 +56,7 @@ class TyperCLIGroup(typer.core.TyperGroup):
         self.maybe_add_run(ctx)
         return super().list_commands(ctx)
 
-    def get_command(self, ctx: _click.Context, name: str) -> Command | None:  # ty: ignore[incompatible-method-override]
+    def get_command(self, ctx: _click.Context, name: str) -> Command | None:  # ty: ignore[lost-keyword-for-regular-parameter]
         self.maybe_add_run(ctx)
         return super().get_command(ctx, name)
 
