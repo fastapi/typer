@@ -55,9 +55,9 @@ $ uv add typer
 
 </div>
 
-This installs both the Typer library and the `typer` command in the project's virtual environment. To use `typer` directly with shell completion, [activate the project environment and install completion](tutorial/install.md#activate-the-virtual-environment).
+This installs both the Typer library and the `typer` command in the project's virtual environment. To use `typer` directly with shell completion, [activate the project environment and install completion](https://typer.tiangolo.com/tutorial/install/#activate-the-virtual-environment).
 
-If you prefer to use `pip`, install `typer` inside a virtual environment. See the [installation guide](tutorial/install.md) for the alternative steps.
+If you prefer to use `pip`, install `typer` inside a virtual environment. See the [installation guide](https://typer.tiangolo.com/tutorial/install/) for the alternative steps.
 
 ## Example
 
@@ -375,7 +375,7 @@ There used to be a slimmed-down version of Typer called `typer-slim`, which didn
 
 However, since version 0.22.0, we have stopped supporting this, and `typer-slim` now simply installs (all of) Typer.
 
-If you want to disable Rich globally, you can set an environmental variable `TYPER_USE_RICH` to `False` or `0`.
+If you want to disable Rich globally, you can set an environment variable `TYPER_USE_RICH` to `False` or `0`.
 
 ## License
 
