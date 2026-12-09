@@ -2,6 +2,25 @@ import subprocess
 import sys
 import textwrap
 
+import pytest
+import typer
+from typer.main import get_command
+
+
+def test_invalid_group_class_raises_type_error():
+    class InvalidGroup:
+        def __init__(self, **kwargs):
+            pytest.fail("the invalid class was instantiated")
+
+    app = typer.Typer(cls=InvalidGroup, add_completion=False)
+
+    @app.callback()
+    def callback():
+        pass
+
+    with pytest.raises(TypeError, match="should be a subclass of"):
+        get_command(app)
+
 
 def test_invalid_group_class_under_optimized_python():
     script = textwrap.dedent(
