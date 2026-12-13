@@ -105,14 +105,14 @@ def parse_param_annotation(
 
             if lenient_issubclass(origin, list):
                 element_type = get_args(main_type)[0]
-                assert not get_origin(element_type), (
+                assert not get_origin(element_type) or is_literal_type(element_type), (
                     "List types with complex sub-types are not currently supported"
                 )
                 return main_type
             if lenient_issubclass(origin, tuple):
                 type_args = get_args(main_type)
                 for type_ in type_args:
-                    assert not get_origin(type_), (
+                    assert not get_origin(type_) or is_literal_type(type_), (
                         "Tuple types with complex sub-types are not currently supported"
                     )
                 return main_type
