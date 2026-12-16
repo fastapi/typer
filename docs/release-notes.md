@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.29.4 (2026-12-16)
+
 ### Docs
 
 * 📝 Add an upgrade guide to the Typer skill. PR [#2054](https://github.com/fastapi/typer/pull/2054) by [@tiangolo](https://github.com/tiangolo).
