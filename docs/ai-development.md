@@ -27,3 +27,13 @@ For Claude Code, add `--claude` to also install it in `.claude/skills`:
 ```bash
 uvx library-skills install --skill typer --yes --claude
 ```
+
+## Upgrade an existing CLI
+
+The Typer skill includes an **upgrade guide** to help you use newer Typer features and recommended patterns in existing code.
+
+After you upgrade Typer, try a prompt like this.
+
+> Use the Typer skill's upgrade guide to review my CLI and upgrade the code where needed.
+
+Review the changes and run your [tests](tutorial/testing.md).
