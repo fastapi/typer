@@ -139,10 +139,6 @@ class RuntimeParam(ABC):
 
     def coerce(self, value: Any, param: "_TyperParameter", ctx: Context) -> Any:
         is_multi_value = param.multiple or param.nargs == -1
-        if value is None:
-            if is_multi_value:
-                return ()
-            return None
         if is_multi_value and isinstance(value, str):
             raise BadParameter("Value must be an iterable.", ctx=ctx, param=param)
         return self._coerce_value(value, param=param, ctx=ctx)

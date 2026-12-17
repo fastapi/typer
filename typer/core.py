@@ -104,8 +104,12 @@ class _TyperParameter(_click.core.Parameter):
         return self._runtime_param
 
     def process_value(self, ctx: _click.Context, value: Any) -> Any:
+        if value is None:
+            # Nothing to coerce: don't build the runtime param, so commands
+            # without values to validate don't import Pydantic
+            value = () if (self.multiple or self.nargs == -1) else None
         # Only plain bool flags can skip validation.
-        if not (
+        elif not (
             self.type_descriptor.validation_annotation is bool
             and isinstance(value, bool)
         ):
