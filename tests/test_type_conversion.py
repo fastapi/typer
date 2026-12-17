@@ -630,6 +630,17 @@ def test_argv_encoding_fallback(
             "<list[SomeEnum]>",
         ),
         pytest.param(Annotated[Literal["x", "y"], typer.Option(...)], "<x|y>"),
+        pytest.param(
+            Annotated[list[Literal["x", "y"]], typer.Option(...)], "<list[x|y]>"
+        ),
+        pytest.param(
+            Annotated[list[Literal["x", "y"]], typer.Option(..., show_choices=False)],
+            "<list[str]>",
+        ),
+        pytest.param(
+            Annotated[tuple[Literal["x", "y"], int], typer.Option(...)],
+            "<x|y,int>...",
+        ),
         pytest.param(Annotated[typer.FileText, typer.Option(...)], "<FileText>"),
         pytest.param(Annotated[datetime, typer.Option(...)], "<datetime>"),
         pytest.param(
@@ -656,6 +667,45 @@ def test_param_type_help_metavar(parameter: Any, expected_metavar: str) -> None:
     result = runner.invoke(app, ["without-default", "--help"])
     assert result.exit_code == 0
     assert expected_metavar in result.output
+
+
+def test_list_of_literal():
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        items: Annotated[
+            list[Literal["alpha", "beta"]], typer.Option(case_sensitive=False)
+        ],
+        tags: list[Literal["x", "y"]] = typer.Argument(default=None),
+    ):
+        print(items, tags)
+
+    result = runner.invoke(app, ["--items", "ALPHA", "--items", "beta", "x", "y"])
+    assert result.exit_code == 0
+    assert "['alpha', 'beta'] ['x', 'y']" in result.output
+
+    bad_result = runner.invoke(app, ["--items", "gamma"])
+    assert bad_result.exit_code == 2
+    assert "'gamma' is not one of 'alpha', 'beta'." in bad_result.output
+
+
+def test_tuple_with_literal():
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        pair: tuple[Literal["a", "b"], int] = typer.Option(...),
+    ):
+        print(pair)
+
+    result = runner.invoke(app, ["--pair", "a", "42"])
+    assert result.exit_code == 0
+    assert "('a', 42)" in result.output
+
+    bad_result = runner.invoke(app, ["--pair", "c", "42"])
+    assert bad_result.exit_code == 2
+    assert "'c' is not one of 'a', 'b'." in bad_result.output
 
 
 def test_metavar_preformatted_square_brackets() -> None:

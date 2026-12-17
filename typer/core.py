@@ -25,7 +25,7 @@ from ._coercion import (
 )
 from ._display import describe_number_range
 from ._param_types import choice_as_str, normalize_choice_value
-from ._typing import Literal
+from ._typing import Literal, is_literal_type, literal_values
 from .exceptions import Abort, Exit
 from .utils import parse_boolean_env_var
 
@@ -224,6 +224,10 @@ class _TyperParameter(_click.core.Parameter):
             assert len(args) == 1
             element_label = self._bare_type(args[0])
             display_type = f"list[{element_label}]"
+        elif is_literal_type(annotation):
+            display_type = "|".join(
+                choice_as_str(v) for v in literal_values(annotation)
+            )
         elif isinstance(annotation, type):
             display_type = annotation.__name__
         return display_type
