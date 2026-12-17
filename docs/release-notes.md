@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Docs
+
+* 📝 Document how to upgrade an existing CLI with the Typer skill. PR [#2057](https://github.com/fastapi/typer/pull/2057) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.29.4 (2026-12-16)
 
 ### Docs
