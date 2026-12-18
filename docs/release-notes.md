@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.29.5 (2026-12-18)
+
 ### Fixes
 
 * 🐛 Fix Pydantic validation of `Annotated` CLI parameters. PR [#2058](https://github.com/fastapi/typer/pull/2058) by [@tiangolo](https://github.com/tiangolo).
