@@ -18,6 +18,7 @@ from ._click.utils import (
 )
 from ._display import get_error_msg
 from ._typing import (
+    Annotated,
     get_args,
     get_origin,
     is_literal_type,
@@ -88,37 +89,35 @@ def parse_param_annotation(
     param: ParamMeta, default: Any | None
 ) -> ParameterAnnotation:
     """Parse the annotation for a callback parameter."""
-    if param.annotation is not param.empty:
-        main_type = param.annotation
-        origin = get_origin(main_type)
+    if param.annotation is param.empty:
+        return infer_annotation_from_default(default)
+    annotation = param.annotation
+    if is_union(get_origin(annotation)):
+        types = [t for t in get_args(annotation) if t is not NoneType]
+        assert len(types) == 1, "Typer currently doesn't support Union types"
+        annotation = types[0]
+    if param.metadata:
+        return Annotated[annotation, *param.metadata]
+    return annotation
 
-        if origin is not None:
-            if is_union(origin):
-                types = []
-                for type_ in get_args(main_type):
-                    if type_ is NoneType:
-                        continue
-                    types.append(type_)
-                assert len(types) == 1, "Typer currently doesn't support Union types"
-                main_type = types[0]
-                origin = get_origin(main_type)
 
-            if lenient_issubclass(origin, list):
-                element_type = get_args(main_type)[0]
-                assert not get_origin(element_type), (
-                    "List types with complex sub-types are not currently supported"
-                )
-                return main_type
-            if lenient_issubclass(origin, tuple):
-                type_args = get_args(main_type)
-                for type_ in type_args:
-                    assert not get_origin(type_), (
-                        "Tuple types with complex sub-types are not currently supported"
-                    )
-                return main_type
-            return main_type
-        return main_type
-    return infer_annotation_from_default(default)
+def unwrap_annotated(annotation: Any) -> Any:
+    if get_origin(annotation) is Annotated:
+        return get_args(annotation)[0]
+    return annotation
+
+
+def cli_type(annotation: Any) -> Any:
+    """Get the type used for CLI parsing and help, without validation metadata."""
+    annotation = unwrap_annotated(annotation)
+    origin = get_origin(annotation)
+    if origin is list or origin is tuple:
+        args = tuple(unwrap_annotated(arg) for arg in get_args(annotation))
+        assert not any(get_origin(arg) for arg in args), (
+            f"{origin.__name__.title()} types with complex sub-types are not currently supported"
+        )
+        return origin[args]
+    return annotation
 
 
 # ENUM #
@@ -284,11 +283,12 @@ CLI_FILE_TYPES = (FileTextWrite, FileText, FileBinaryRead, FileBinaryWrite)
 
 
 def is_file_annotation(annotation: Any) -> bool:
-    return lenient_issubclass(annotation, CLI_FILE_TYPES)
+    return lenient_issubclass(unwrap_annotated(annotation), CLI_FILE_TYPES)
 
 
 def file_coercion_annotation(annotation: Any) -> Any | None:
     """Return the file marker type when this parameter opens files."""
+    annotation = unwrap_annotated(annotation)
     origin = get_origin(annotation)
     if origin is list:
         args = get_args(annotation)
@@ -308,6 +308,7 @@ def file_coercion_annotation(annotation: Any) -> Any | None:
 def resolve_file_mode(parameter_info: ParameterInfo, annotation: Any) -> str:
     if parameter_info.mode is not None:
         return parameter_info.mode
+    annotation = unwrap_annotated(annotation)
     if lenient_issubclass(annotation, FileBinaryWrite):
         return "wb"
     if lenient_issubclass(annotation, FileTextWrite):

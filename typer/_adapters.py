@@ -7,7 +7,14 @@ from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, get_args, get_origin
 
-from pydantic import AfterValidator, BeforeValidator, Field, TypeAdapter, ValidationInfo
+from pydantic import (
+    AfterValidator,
+    BeforeValidator,
+    Field,
+    GetPydanticSchema,
+    TypeAdapter,
+    ValidationInfo,
+)
 from pydantic.errors import PydanticSchemaGenerationError
 
 from ._click import _compat
@@ -76,6 +83,17 @@ def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter
     Otherwise, delegate to build_leaf_adapter.
     """
     origin = get_origin(annotation)
+    if origin is Annotated:
+        base, *metadata = get_args(annotation)
+        # Apply the user's metadata to the same schema Typer uses for the bare type.
+        schema = GetPydanticSchema(
+            lambda source, _: build_adapter(source, parameter_info).core_schema
+        )
+        if parameter_info.min is not None or parameter_info.max is not None:
+            # Keep Field(ge=..., le=...) from overwriting Typer's range on the same schema.
+            metadata.insert(0, AfterValidator(lambda value: value))
+        return TypeAdapter(Annotated[base, schema, *metadata])
+
     if origin is list:
         validate_annotation_structure(annotation)
         list_type = get_args(annotation)[0]

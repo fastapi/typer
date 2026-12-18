@@ -91,27 +91,21 @@ class DefaultFactoryAndDefaultValueError(Exception):
         )
 
 
-def _split_annotation_from_typer_annotations(
-    base_annotation: type[Any],
-) -> tuple[type[Any], list[ParameterInfo]]:
-    if get_origin(base_annotation) is not Annotated:
-        return base_annotation, []
-    base_annotation, *maybe_typer_annotations = get_args(base_annotation)
-    return base_annotation, [
-        annotation
-        for annotation in maybe_typer_annotations
-        if isinstance(annotation, ParameterInfo)
-    ]
-
-
 def get_params_from_function(func: Callable[..., Any]) -> dict[str, ParamMeta]:
-    signature = inspect.signature(func, eval_str=True)
-    type_hints = get_type_hints(func)
+    signature = inspect.signature(func)
+    type_hints = get_type_hints(func, include_extras=True)
     params = {}
     for param in signature.parameters.values():
-        annotation, typer_annotations = _split_annotation_from_typer_annotations(
-            param.annotation,
-        )
+        annotation = type_hints.get(param.name, param.annotation)
+        typer_annotations = []
+        metadata = []
+        if get_origin(annotation) is Annotated:
+            annotation, *extras = get_args(annotation)
+            for item in extras:
+                if isinstance(item, ParameterInfo):
+                    typer_annotations.append(item)
+                else:
+                    metadata.append(item)
         if len(typer_annotations) > 1:
             raise MultipleTyperAnnotationsError(param.name)
 
@@ -160,9 +154,6 @@ def get_params_from_function(func: Callable[..., Any]) -> dict[str, ParamMeta]:
                 parameter_info.default = param.default
 
             default = parameter_info
-        elif param.name in type_hints:
-            # Resolve forward references.
-            annotation = type_hints[param.name]
 
         if isinstance(default, ParameterInfo):
             parameter_info = copy(default)
@@ -181,7 +172,7 @@ def get_params_from_function(func: Callable[..., Any]) -> dict[str, ParamMeta]:
             default = parameter_info
 
         params[param.name] = ParamMeta(
-            name=param.name, default=default, annotation=annotation
+            name=param.name, default=default, annotation=annotation, metadata=metadata
         )
     return params
 

@@ -1464,24 +1464,23 @@ def _get_param(param: ParamMeta) -> TyperArgument | TyperOption:
         default_value = param.default
         parameter_info = OptionInfo()
 
-    annotation = parse_param_annotation(param, default_value)
-    annotation_args = get_args(annotation)
-    is_list = lenient_issubclass(get_origin(annotation), list)
+    descriptor = resolve_type_descriptor(
+        annotation=parse_param_annotation(param, default_value),
+        parameter_info=parameter_info,
+    )
+    annotation = descriptor.annotation
+    is_list = descriptor.is_list
     is_flag = None
     if isinstance(parameter_info, OptionInfo):
         if annotation is bool:
             is_flag = True
         elif (
             is_list
-            and annotation_args == (bool,)
+            and get_args(annotation) == (bool,)
             and parameter_info.param_decls
             and any("/" in decl for decl in parameter_info.param_decls)
         ):
             is_flag = True
-    descriptor = resolve_type_descriptor(
-        annotation=annotation,
-        parameter_info=parameter_info,
-    )
     tuple_nargs = descriptor.tuple_arity
 
     if isinstance(parameter_info, OptionInfo):
