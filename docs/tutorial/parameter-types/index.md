@@ -57,6 +57,31 @@ Error: Invalid value for '--age': Input should be a valid integer, unable to par
 
 </div>
 
+## Validate and transform values with Pydantic
+
+Imagine you want to reserve a seat at a concert. The seat number must be positive, and you want to print the row letter in uppercase.
+
+You can use Pydantic's `PositiveInt` for the seat number. With `AfterValidator(str.upper)`, Pydantic converts the row to uppercase after validating it as a string.
+
+{* docs_src/parameter_types/index/tutorial002.py hl[4,11:12] *}
+
+<div class="termy">
+
+```console
+$ uv run python main.py 2 --row b
+
+Row B, seat 2
+
+$ uv run python main.py 0
+
+Usage: main.py [OPTIONS] {seat}
+Try 'main.py --help' for help.
+
+Error: Invalid value for 'seat': Input should be greater than 0
+```
+
+</div>
+
 ## Watch next
 
 See more about specific types and validations in the next sections...

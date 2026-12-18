@@ -993,15 +993,15 @@ class Parameter(ABC):
         with augment_usage_errors(ctx, param=cast(_TyperParameter, self)):
             value, source = self.consume_value(ctx, opts)
 
-            ctx.set_parameter_source(self.name, source)
-
-            # Process the value through the parameter's type.
-            try:
-                value = self.process_value(ctx, value)
-            except Exception:
-                if not ctx.resilient_parsing:
-                    raise
-                value = None
+            # Prompts already process the value so they can retry invalid input.
+            if source is not ParameterSource.PROMPT:
+                ctx.set_parameter_source(self.name, source)
+                try:
+                    value = self.process_value(ctx, value)
+                except Exception:
+                    if not ctx.resilient_parsing:
+                        raise
+                    value = None
 
         if self.expose_value:
             ctx.params[self.name] = value

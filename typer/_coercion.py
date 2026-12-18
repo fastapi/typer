@@ -13,6 +13,7 @@ from ._param_types import (
     _open_cli_file,
     annotation_from_prompt,
     choice_coercion_annotation,
+    cli_type,
     file_coercion_annotation,
     is_file_annotation,
     lenient_issubclass,
@@ -33,6 +34,7 @@ if TYPE_CHECKING:
 @dataclass(frozen=True)
 class TypeDescriptor:
     annotation: ParameterAnnotation
+    validation_annotation: ParameterAnnotation
     parameter_info: ParameterInfo
     file_annotation: Any | None
 
@@ -118,12 +120,13 @@ def resolve_type_descriptor(
     parameter_info: ParameterInfo,
 ) -> TypeDescriptor:
     """Create type descriptor for one parameter annotation."""
-    validate_annotation_structure(annotation)
-    file_annotation = file_coercion_annotation(annotation)
+    base_type = cli_type(annotation)
+    validate_annotation_structure(base_type)
     return TypeDescriptor(
-        annotation=annotation,
+        annotation=base_type,
+        validation_annotation=annotation,
         parameter_info=parameter_info,
-        file_annotation=file_annotation,
+        file_annotation=file_coercion_annotation(annotation),
     )
 
 
@@ -241,7 +244,9 @@ def build_runtime_param(descriptor: TypeDescriptor) -> RuntimeParam:
     }
     if descriptor.file_annotation is not None:
         return FileRuntimeParam(**args, file_annotation=descriptor.file_annotation)
-    adapter = _adapters.try_build_adapter(**args)
+    adapter = _adapters.try_build_adapter(
+        descriptor.validation_annotation, descriptor.parameter_info
+    )
     if adapter is not None:
         return AdapterRuntimeParam(**args, adapter=adapter)
     return PassThroughRuntimeParam(**args)

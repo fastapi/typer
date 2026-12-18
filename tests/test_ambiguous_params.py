@@ -8,20 +8,9 @@ from typer.utils import (
     DefaultFactoryAndDefaultValueError,
     MixedAnnotatedAndDefaultStyleError,
     MultipleTyperAnnotationsError,
-    _split_annotation_from_typer_annotations,
 )
 
 runner = CliRunner()
-
-
-def test_split_annotations_from_typer_annotations_simple():
-    # Simple sanity check that this utility works. If this isn't working on a given
-    # python version, then no other tests for Annotated will work.
-    given = Annotated[str, typer.Argument()]
-    base, typer_annotations = _split_annotation_from_typer_annotations(given)
-    assert base is str
-    # No equality check on the param types. Checking the length is sufficient.
-    assert len(typer_annotations) == 1
 
 
 def test_forbid_default_value_in_annotated_argument():

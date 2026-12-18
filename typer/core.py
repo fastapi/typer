@@ -104,8 +104,11 @@ class _TyperParameter(_click.core.Parameter):
         return self._runtime_param
 
     def process_value(self, ctx: _click.Context, value: Any) -> Any:
-        # Skip coercion for bool flags that already yield bools
-        if not (self.type_descriptor.annotation is bool and isinstance(value, bool)):
+        # Only plain bool flags can skip validation.
+        if not (
+            self.type_descriptor.validation_annotation is bool
+            and isinstance(value, bool)
+        ):
             value = self.get_runtime_param().coerce(value, param=self, ctx=ctx)
         if self.required and self.value_is_missing(value):
             raise _click.exceptions.MissingParameter(ctx=ctx, param=self)
@@ -783,7 +786,7 @@ class TyperOption(_TyperParameter):
             # Refs: https://github.com/pallets/click/pull/3030#discussion_r2289180249
             if default is not None:
                 default = bool(default)
-            return _click.termui.confirm(self.prompt, default)
+            return self.process_value(ctx, _click.termui.confirm(self.prompt, default))
 
         # If show_default is set to True/False, provide this to `prompt` as well. For
         # non-bool values of `show_default`, we use `prompt`'s default behavior
@@ -843,8 +846,9 @@ class TyperOption(_TyperParameter):
             and (self.required or self.prompt_required)
             and not ctx.resilient_parsing
         ):
-            value = self.prompt_for_value(ctx)
             source = _click.core.ParameterSource.PROMPT
+            ctx.set_parameter_source(self.name, source)
+            value = self.prompt_for_value(ctx)
 
         return value, source
 

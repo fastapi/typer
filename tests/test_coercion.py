@@ -117,13 +117,15 @@ def test_coercion_tuple_file_modes(tmp_path: Path) -> None:
 
 def test_coercion_tuple_file_and_int(tmp_path: Path) -> None:
     """Ensure that each tuple element is parsed correctly (edge case for bwd-compat)"""
+    from pydantic import PositiveInt
+
     some_file = tmp_path / "f.txt"
     some_file.write_text("content\n", encoding="utf-8")
     app = typer.Typer()
     seen: dict[str, object] = {}
 
     @app.command()
-    def main(files: tuple[int, typer.FileText]):
+    def main(files: tuple[PositiveInt, typer.FileText]):
         seen["count"] = files[0]
         seen["text"] = files[1].read()
 
@@ -132,9 +134,9 @@ def test_coercion_tuple_file_and_int(tmp_path: Path) -> None:
     assert seen["count"] == 42
     assert seen["text"] == "content\n"
 
-    result = runner.invoke(app, ["nope", str(some_file)])
+    result = runner.invoke(app, ["0", str(some_file)])
     assert result.exit_code == 2
-    assert "Input should be a valid integer" in result.output
+    assert "Input should be greater than 0" in result.output
 
 
 def test_list_rejects_none() -> None:
