@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Internal
+
+* 🔨 Get rid of `pull_request_target` trigger in GH workflows. PR [#2046](https://github.com/fastapi/typer/pull/2046) by [@YuriiMotov](https://github.com/YuriiMotov).
+
 ## 0.29.5 (2026-12-18)
 
 ### Fixes
