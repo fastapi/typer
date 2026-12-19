@@ -604,11 +604,13 @@ class ParamMeta:
         default: Any = inspect.Parameter.empty,
         annotation: Any = inspect.Parameter.empty,
         metadata: Sequence[Any] = (),
+        kind: inspect._ParameterKind = inspect.Parameter.POSITIONAL_OR_KEYWORD,
     ) -> None:
         self.name = name
         self.default = default
         self.annotation = annotation
         self.metadata = metadata
+        self.kind = kind
 
 
 class DeveloperExceptionConfig:

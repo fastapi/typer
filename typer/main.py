@@ -1415,6 +1415,22 @@ def _normalize_collection_value(param: _click.Parameter, value: Any) -> Any:
     return list(value)
 
 
+def _call_callback(
+    callback: Callable[..., Any],
+    parameters: dict[str, ParamMeta],
+    use_params: dict[str, Any],
+) -> Any:
+    # Positional-only parameters (declared before `/`) cannot be passed
+    # by keyword, so pass them positionally, in declaration order.
+    use_params = dict(use_params)
+    positional = [
+        use_params.pop(name)
+        for name, param in parameters.items()
+        if param.kind is inspect.Parameter.POSITIONAL_ONLY and name in use_params
+    ]
+    return callback(*positional, **use_params)
+
+
 def get_callback(
     *,
     callback: Callable[..., Any] | None = None,
@@ -1442,7 +1458,7 @@ def get_callback(
             use_params[k] = _normalize_collection_value(matched_param, v)
         if context_param_name:
             use_params[context_param_name] = get_current_context()
-        return callback(**use_params)
+        return _call_callback(callback, parameters, use_params)
 
     update_wrapper(wrapper, callback)
     return wrapper
@@ -1606,7 +1622,7 @@ def get_param_callback(
             use_params[param_arg_name] = param
         if value_name:
             use_params[value_name] = _normalize_collection_value(param, value)
-        return callback(**use_params)
+        return _call_callback(callback, parameters, use_params)
 
     update_wrapper(wrapper, callback)
     return wrapper
@@ -1659,7 +1675,7 @@ def get_param_completion(
             use_params[args_name] = args
         if incomplete_name:
             use_params[incomplete_name] = incomplete
-        return callback(**use_params)
+        return _call_callback(callback, parameters, use_params)
 
     update_wrapper(wrapper, callback)
     return wrapper
