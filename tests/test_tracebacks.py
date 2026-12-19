@@ -55,7 +55,7 @@ def test_unmodified_traceback():
         },
     )
     assert "morty" in result.stdout, "the call to the first app should work normally"
-    assert "return callback(**use_params)" in result.stderr, (
+    assert "return _call_callback(callback, parameters, use_params)" in result.stderr, (
         "calling outside of Typer should show the normal traceback, "
         "even after the hook is installed"
     )
