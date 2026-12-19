@@ -219,3 +219,67 @@ def test_forbid_default_and_default_factory_with_default_param(param, param_info
 )
 def test_error_rendering(error, message):
     assert str(error) == message
+
+
+def test_positional_only_argument():
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(name: str, /, count: int = 1):
+        print(f"{name} {count}")
+
+    result = runner.invoke(app, ["bob"])
+    assert result.exit_code == 0, result.output
+    assert "bob 1" in result.output
+
+    result = runner.invoke(app, ["bob", "--count", "2"])
+    assert result.exit_code == 0, result.output
+    assert "bob 2" in result.output
+
+
+def test_positional_only_option_and_context():
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(ctx: typer.Context, name: str = "world", /):
+        print(f"{type(ctx).__name__} {name}")
+
+    result = runner.invoke(app)
+    assert result.exit_code == 0, result.output
+    assert "Context world" in result.output
+
+    result = runner.invoke(app, ["--name", "bob"])
+    assert result.exit_code == 0, result.output
+    assert "Context bob" in result.output
+
+
+def test_positional_only_callback():
+    app = typer.Typer()
+
+    @app.callback()
+    def main_callback(verbose: bool = False, /):
+        print(f"verbose={verbose}")
+
+    @app.command()
+    def cmd():
+        print("cmd")
+
+    result = runner.invoke(app, ["--verbose", "cmd"])
+    assert result.exit_code == 0, result.output
+    assert "verbose=True" in result.output
+    assert "cmd" in result.output
+
+
+def test_positional_only_option_callback():
+    def to_upper(value, /):
+        return value.upper()
+
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(name: Annotated[str, typer.Option(callback=to_upper)] = "hi"):
+        print(name)
+
+    result = runner.invoke(app, ["--name", "bob"])
+    assert result.exit_code == 0, result.output
+    assert "BOB" in result.output
