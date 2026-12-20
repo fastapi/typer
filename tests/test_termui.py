@@ -312,6 +312,65 @@ def test_prompt():
     assert "[demo.txt]: " in result.stdout
 
 
+def test_prompt_list_option():
+    runner = CliRunner()
+    app = typer.Typer()
+
+    @app.command()
+    def main(ports: list[int] = typer.Option(..., prompt=True)):
+        typer.echo(f"ports={ports}")
+
+    result = runner.invoke(app, [], input="8000 8001\n")
+    assert result.exit_code == 0, result.output
+    assert "ports=[8000, 8001]" in result.stdout
+
+    # A single value is a one-item list.
+    result = runner.invoke(app, [], input="8000\n")
+    assert result.exit_code == 0, result.output
+    assert "ports=[8000]" in result.stdout
+
+    # An invalid value re-prompts instead of aborting.
+    result = runner.invoke(app, [], input="nope\n8000\n")
+    assert result.exit_code == 0, result.output
+    assert "ports=[8000]" in result.stdout
+
+
+def test_prompt_list_option_default():
+    runner = CliRunner()
+    app = typer.Typer()
+
+    @app.command()
+    def main(tags: list[str] = typer.Option(["default"], prompt=True)):
+        typer.echo(f"tags={tags}")
+
+    # Pressing enter keeps the default.
+    result = runner.invoke(app, [], input="\n")
+    assert result.exit_code == 0, result.output
+    assert "tags=['default']" in result.stdout
+
+    result = runner.invoke(app, [], input="alpha beta\n")
+    assert result.exit_code == 0, result.output
+    assert "tags=['alpha', 'beta']" in result.stdout
+
+
+def test_prompt_tuple_option():
+    runner = CliRunner()
+    app = typer.Typer()
+
+    @app.command()
+    def main(pair: tuple[int, int] = typer.Option(..., prompt=True)):
+        typer.echo(f"pair={pair}")
+
+    result = runner.invoke(app, [], input="1 2\n")
+    assert result.exit_code == 0, result.output
+    assert "pair=(1, 2)" in result.stdout
+
+    # The wrong number of values re-prompts instead of aborting.
+    result = runner.invoke(app, [], input="1\n3 4\n")
+    assert result.exit_code == 0, result.output
+    assert "pair=(3, 4)" in result.stdout
+
+
 def test_standalone_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(termui, "visible_prompt_func", lambda prompt: "a")
     assert typer.prompt("flavor", type=Literal["a", "b"]) == "a"
