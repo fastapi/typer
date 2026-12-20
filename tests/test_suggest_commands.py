@@ -123,7 +123,7 @@ def test_typo_suggestion_excludes_hidden_commands(
     def secret_admin():
         typer.echo("Hidden command")
 
-    result = runner.invoke(app, ["secret-admi"])
+    result = runner.invoke(app, ["secret-admins"])
     assert result.exit_code != 0
     assert "No such command" in result.output
     assert "'secret-agent'" in result.output
