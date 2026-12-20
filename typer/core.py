@@ -794,6 +794,17 @@ class TyperOption(_TyperParameter):
         if isinstance(self.show_default, bool):
             prompt_kwargs["show_default"] = self.show_default
 
+        def value_proc(value: Any) -> Any:
+            if isinstance(value, str) and (self.multiple or (self.nargs or 1) != 1):
+                # A prompt collects a single line, but a multiple (list) or
+                # multi-value (tuple) option expects an iterable. Split the
+                # entered line the same way an environment variable value
+                # for this parameter is split, so e.g. "8000 8001" can be
+                # entered for a list option.
+                splitter = self.type_descriptor.envvar_list_splitter
+                value = value.split(splitter) if splitter is not None else value.split()
+            return self.process_value(ctx, value)
+
         return _click.termui.prompt(
             self.prompt,
             # Use ``None`` to inform the prompt() function to reiterate until a valid
@@ -803,7 +814,7 @@ class TyperOption(_TyperParameter):
             hide_input=self.hide_input,
             show_choices=self.show_choices,
             confirmation_prompt=self.confirmation_prompt,
-            value_proc=lambda x: self.process_value(ctx, x),
+            value_proc=value_proc,
             **prompt_kwargs,
         )
 
