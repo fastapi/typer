@@ -669,3 +669,121 @@ def test_metavar_preformatted_square_brackets() -> None:
     assert result.exit_code == 0
     assert "[VALUE]" in result.output
     assert "[[VALUE]]" not in result.output
+
+
+def test_set_and_frozenset_options():
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        items: set[str] = set(),  # noqa: B006
+        numbers: frozenset[int] = frozenset(),
+        tags: set[str] | None = None,
+    ):
+        print(f"items={sorted(items)}:{type(items).__name__}")
+        print(f"numbers={sorted(numbers)}:{type(numbers).__name__}")
+        print(f"tags={sorted(tags) if tags is not None else None}")
+
+    result = runner.invoke(app, [])
+    assert result.exit_code == 0, result.output
+    assert "items=[]:set" in result.output
+    assert "numbers=[]:frozenset" in result.output
+    assert "tags=None" in result.output
+
+    result = runner.invoke(
+        app,
+        [
+            "--items",
+            "b",
+            "--items",
+            "a",
+            "--items",
+            "b",
+            "--numbers",
+            "2",
+            "--numbers",
+            "1",
+            "--numbers",
+            "2",
+            "--tags",
+            "x",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert "items=['a', 'b']:set" in result.output
+    assert "numbers=[1, 2]:frozenset" in result.output
+    assert "tags=['x']" in result.output
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0, result.output
+    assert "<set[str]>" in result.output
+    assert "<frozenset[int]>" in result.output
+
+
+def test_set_argument():
+    app = typer.Typer()
+
+    @app.command()
+    def main(names: set[str]):
+        print(sorted(names))
+
+    result = runner.invoke(app, ["b", "a", "b"])
+    assert result.exit_code == 0, result.output
+    assert "['a', 'b']" in result.output
+
+    result = runner.invoke(app, [])
+    assert result.exit_code == 2, result.output
+    assert "Missing argument 'names'" in result.output
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0, result.output
+    assert "{names}..." in result.output
+    assert "<set[str]>" in result.output
+
+
+def test_set_of_enum_and_envvar():
+    class Color(str, Enum):  # noqa: UP042
+        red = "red"
+        blue = "blue"
+
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        colors: Annotated[
+            set[Color], typer.Option(case_sensitive=False, envvar="COLORS")
+        ] = set(),  # noqa: B006
+    ):
+        print(sorted(color.value for color in colors))
+
+    result = runner.invoke(app, ["--colors", "RED", "--colors", "Blue"])
+    assert result.exit_code == 0, result.output
+    assert "['blue', 'red']" in result.output
+
+    result = runner.invoke(app, [], env={"COLORS": "red blue red"})
+    assert result.exit_code == 0, result.output
+    assert "['blue', 'red']" in result.output
+
+    result = runner.invoke(app, ["--colors", "green"])
+    assert result.exit_code == 2, result.output
+    assert "'green' is not one of" in result.output
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0, result.output
+    assert "<set[red|blue]>" in result.output
+
+
+def test_set_default_shown_in_help():
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        items: set[str] = {"b", "a"},  # noqa: B006
+        numbers: frozenset[int] = frozenset({2, 1}),
+    ):
+        print(sorted(items), sorted(numbers))
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0, result.output
+    assert "[default: a, b]" in result.output
+    assert "[default: 1, 2]" in result.output
