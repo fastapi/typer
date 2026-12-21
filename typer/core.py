@@ -119,7 +119,12 @@ class _TyperParameter(_click.core.Parameter):
     def value_is_missing(self, value: Any) -> bool:
         if value is None:
             return True
-        if (self.nargs != 1 or self.multiple) and value in ((), []):
+        if (self.nargs != 1 or self.multiple) and value in (
+            (),
+            [],
+            set(),
+            frozenset(),
+        ):
             return True
         return False
 
@@ -191,9 +196,10 @@ class _TyperParameter(_click.core.Parameter):
                     for c in desc.choices or ()
                 }
                 label = "|".join(normalized_mapping.values())
-            if desc.is_list:
-                label = f"list[{label}]"
-        elif desc.is_list:
+            if desc.is_collection:
+                origin = get_origin(desc.annotation)
+                label = f"{origin.__name__}[{label}]"
+        elif desc.is_collection:
             label = self.bare_type()
         elif desc.is_tuple:
             labels = [self._bare_type(arg) for arg in get_args(desc.annotation)]
@@ -222,11 +228,11 @@ class _TyperParameter(_click.core.Parameter):
     def _bare_type(self, annotation: type) -> str:
         display_type = str(annotation)
         origin = get_origin(annotation)
-        if origin is list:
+        if origin in (list, set, frozenset):
             args = get_args(annotation)
             assert len(args) == 1
             element_label = self._bare_type(args[0])
-            display_type = f"list[{element_label}]"
+            display_type = f"{origin.__name__}[{element_label}]"
         elif isinstance(annotation, type):
             display_type = annotation.__name__
         return display_type
@@ -243,13 +249,16 @@ def _get_default_string(
     # rich_utils avoiding RegEx hacks
     if show_default_is_str:
         default_string = f"({obj.show_default})"
-    elif isinstance(default_value, (list, tuple)):
+    elif isinstance(default_value, (list, tuple, set, frozenset)):
         parts = [
             _get_default_string(
                 obj, ctx=ctx, show_default_is_str=show_default_is_str, default_value=d
             )
             for d in default_value
         ]
+        if isinstance(default_value, (set, frozenset)):
+            # Sets have no stable iteration order; sort for deterministic help.
+            parts.sort()
         if all(not part for part in parts):
             default_string = ""
         else:

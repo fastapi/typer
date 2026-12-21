@@ -94,18 +94,21 @@ def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter
             metadata.insert(0, AfterValidator(lambda value: value))
         return TypeAdapter(Annotated[base, schema, *metadata])
 
-    if origin is list:
+    if origin in (list, set, frozenset):
         validate_annotation_structure(annotation)
-        list_type = get_args(annotation)[0]
-        adapter = build_adapter(list_type, parameter_info)
+        item_type = get_args(annotation)[0]
+        adapter = build_adapter(item_type, parameter_info)
 
-        def parse_list(value: Any, info: ValidationInfo) -> list[Any]:
-            if not isinstance(value, (list, tuple)):
+        def parse_collection(value: Any, info: ValidationInfo) -> Any:
+            if not isinstance(value, (list, tuple, set, frozenset)):
                 value = [value]
             context = info.context
-            return [adapter.validate_python(item, context=context) for item in value]
+            return origin(
+                adapter.validate_python(item, context=context) for item in value
+            )
 
-        return TypeAdapter(Annotated[list[Any], BeforeValidator(parse_list)])
+        collection_type: Any = Annotated[origin[Any], BeforeValidator(parse_collection)]  # ty: ignore[invalid-type-form]
+        return TypeAdapter(collection_type)
 
     if origin is tuple:
         types = get_args(annotation)

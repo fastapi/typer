@@ -50,10 +50,12 @@ def lenient_issubclass(cls: Any, class_or_tuple: AnyType | tuple[AnyType, ...]) 
 def validate_annotation_structure(annotation: Any) -> None:
     """Raise on invalid nested CLI annotations (developer errors)."""
     origin = get_origin(annotation)
-    if origin is list:
+    if origin in (list, set, frozenset):
         args = get_args(annotation)
         if len(args) != 1:
-            raise ValueError(f"Expected one list item type, got: {args!r}")
+            raise ValueError(
+                f"Expected one {origin.__name__} item type, got: {args!r}"
+            )
         validate_annotation_structure(args[0])
     elif origin is tuple:
         for item_type in get_args(annotation):
@@ -111,7 +113,7 @@ def cli_type(annotation: Any) -> Any:
     """Get the type used for CLI parsing and help, without validation metadata."""
     annotation = unwrap_annotated(annotation)
     origin = get_origin(annotation)
-    if origin is list or origin is tuple:
+    if origin in (list, tuple, set, frozenset):
         args = tuple(unwrap_annotated(arg) for arg in get_args(annotation))
         assert not any(get_origin(arg) for arg in args), (
             f"{origin.__name__.title()} types with complex sub-types are not currently supported"
@@ -290,7 +292,7 @@ def file_coercion_annotation(annotation: Any) -> Any | None:
     """Return the file marker type when this parameter opens files."""
     annotation = unwrap_annotated(annotation)
     origin = get_origin(annotation)
-    if origin is list:
+    if origin in (list, set, frozenset):
         args = get_args(annotation)
         if args and all(is_file_annotation(arg) for arg in args):
             return args[0]

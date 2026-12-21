@@ -1412,6 +1412,11 @@ def _normalize_collection_value(param: _click.Parameter, value: Any) -> Any:
         return value
     if param.default is None and len(value) == 0:
         return None
+    descriptor = getattr(param, "type_descriptor", None)
+    if descriptor is not None and descriptor.is_set:
+        return set(value)
+    if descriptor is not None and descriptor.is_frozenset:
+        return frozenset(value)
     return list(value)
 
 
@@ -1469,13 +1474,13 @@ def _get_param(param: ParamMeta) -> TyperArgument | TyperOption:
         parameter_info=parameter_info,
     )
     annotation = descriptor.annotation
-    is_list = descriptor.is_list
+    is_collection = descriptor.is_collection
     is_flag = None
     if isinstance(parameter_info, OptionInfo):
         if annotation is bool:
             is_flag = True
         elif (
-            is_list
+            is_collection
             and get_args(annotation) == (bool,)
             and parameter_info.param_decls
             and any("/" in decl for decl in parameter_info.param_decls)
@@ -1505,7 +1510,7 @@ def _get_param(param: ParamMeta) -> TyperArgument | TyperOption:
             prompt_required=parameter_info.prompt_required,
             hide_input=parameter_info.hide_input,
             is_flag=is_flag,
-            multiple=is_list,
+            multiple=is_collection,
             count=parameter_info.count,
             allow_from_autoenv=parameter_info.allow_from_autoenv,
             help=parameter_info.help,
@@ -1532,7 +1537,7 @@ def _get_param(param: ParamMeta) -> TyperArgument | TyperOption:
     elif isinstance(parameter_info, ArgumentInfo):
         param_decls = [param.name]
         nargs = None
-        if is_list:
+        if is_collection:
             nargs = -1
         elif tuple_nargs is not None:
             nargs = tuple_nargs

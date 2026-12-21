@@ -43,6 +43,19 @@ class TypeDescriptor:
         return lenient_issubclass(get_origin(self.annotation), list)
 
     @property
+    def is_set(self) -> bool:
+        return get_origin(self.annotation) is set
+
+    @property
+    def is_frozenset(self) -> bool:
+        return get_origin(self.annotation) is frozenset
+
+    @property
+    def is_collection(self) -> bool:
+        """Repeated-value collection: ``list``, ``set`` or ``frozenset``."""
+        return self.is_list or self.is_set or self.is_frozenset
+
+    @property
     def is_tuple(self) -> bool:
         return lenient_issubclass(get_origin(self.annotation), tuple)
 
@@ -75,7 +88,7 @@ class TypeDescriptor:
 
     @property
     def choices(self) -> tuple[Any, ...] | None:
-        if self.is_list:
+        if self.is_collection:
             args = get_args(self.annotation)
             if len(args) == 1:
                 choice = choice_coercion_annotation(args[0], self.parameter_info)
@@ -105,7 +118,7 @@ class TypeDescriptor:
     def envvar_list_splitter(self) -> str | None:
         if self.is_file or self.is_path:
             return os.path.pathsep
-        if self.is_list:
+        if self.is_collection:
             args = get_args(self.annotation)
             if len(args) == 1 and (
                 is_file_annotation(args[0])
@@ -208,10 +221,14 @@ class FileRuntimeParam(RuntimeParam):
                 for item, ann in pairs
             ]
             zipped = zip(coerced, annotations, strict=True)
-            return type(value)(
+            opened = (
                 open_file(item, ann) if is_file_annotation(ann) else item
                 for item, ann in zipped
             )
+            origin = get_origin(self.annotation)
+            if origin in (set, frozenset):
+                return origin(opened)
+            return type(value)(opened)
 
         assert is_file_annotation(self.file_annotation)
         return open_file(value, self.file_annotation)
