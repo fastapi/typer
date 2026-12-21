@@ -53,9 +53,7 @@ def validate_annotation_structure(annotation: Any) -> None:
     if origin in (list, set, frozenset):
         args = get_args(annotation)
         if len(args) != 1:
-            raise ValueError(
-                f"Expected one {origin.__name__} item type, got: {args!r}"
-            )
+            raise ValueError(f"Expected one {origin.__name__} item type, got: {args!r}")
         validate_annotation_structure(args[0])
     elif origin is tuple:
         for item_type in get_args(annotation):
