@@ -30,6 +30,23 @@ def test_forbid_default_value_in_annotated_argument():
     }
 
 
+def test_forbid_none_default_value_in_annotated_option():
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        my_param: Annotated[str | None, typer.Option(None, "--some-opt")] = None,
+    ): ...  # pragma: no cover
+
+    with pytest.raises(AnnotatedParamWithDefaultValueError) as excinfo:
+        runner.invoke(app)
+
+    assert vars(excinfo.value) == {
+        "param_type": typer.models.OptionInfo,
+        "argument_name": "my_param",
+    }
+
+
 def test_allow_options_to_have_names():
     app = typer.Typer()
 

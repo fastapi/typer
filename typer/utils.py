@@ -132,9 +132,8 @@ def get_params_from_function(func: Callable[..., Any]) -> dict[str, ParamMeta]:
             #   `Option("--some-argument", "-s")`
             # In this case, the `default` attribute of `parameter_info` is actually
             # meant to be the first item of `param_decls`.
-            if (
-                isinstance(parameter_info, OptionInfo)
-                and parameter_info.default is not ...
+            if isinstance(parameter_info, OptionInfo) and isinstance(
+                parameter_info.default, str
             ):
                 parameter_info.param_decls = (
                     cast(str, parameter_info.default),
