@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Docs
+
+* 📝 Document and test more CLI parameter types supported by Pydantic. PR [#2065](https://github.com/fastapi/typer/pull/2065) by [@tiangolo](https://github.com/tiangolo).
+
 ### Internal
 
 * 🔨 Get rid of `pull_request_target` trigger in GH workflows. PR [#2046](https://github.com/fastapi/typer/pull/2046) by [@YuriiMotov](https://github.com/YuriiMotov).
