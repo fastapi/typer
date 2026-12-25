@@ -1,12 +1,10 @@
 import os
 import sys
-from datetime import UTC, date, datetime
+from datetime import datetime
 from enum import Enum
-from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Annotated, Any, Literal, get_args, get_origin
-from uuid import UUID
 
 import pytest
 import typer
@@ -74,162 +72,6 @@ def test_optional_tuple():
     result = runner.invoke(app, ["--number", "4", "2"])
     assert result.exit_code == 0
     assert "Number: (4, 2)" in result.output
-
-
-def _check_conversion(annotation: Any, valid: str, invalid: str, expected: Any) -> None:
-    app = typer.Typer()
-    values = []
-
-    @app.command()
-    def main(value: annotation):
-        values.append(value)
-
-    result = runner.invoke(app, [valid])
-    assert result.exit_code == 0, result.output
-    assert values == [expected]
-
-    result = runner.invoke(app, [invalid])
-    assert result.exit_code == 2
-    assert "Invalid value for 'value'" in result.output
-
-
-@pytest.mark.parametrize(
-    ("annotation", "address"),
-    [
-        (IPv4Address, "192.0.2.1"),
-        (IPv6Address, "2001:db8::1"),
-        (IPv4Network, "192.0.2.0/24"),
-        (IPv6Network, "2001:db8::/32"),
-    ],
-)
-def test_ip_types(annotation, address):
-    _check_conversion(annotation, address, "invalid", annotation(address))
-
-
-def test_pydantic_ip_types():
-    from pydantic import IPvAnyAddress, IPvAnyNetwork
-
-    _check_conversion(
-        IPvAnyAddress, "2001:db8::1", "192.0.2.256", IPv6Address("2001:db8::1")
-    )
-    _check_conversion(
-        IPvAnyNetwork, "192.0.2.0/24", "192.0.2.0/33", IPv4Network("192.0.2.0/24")
-    )
-
-
-def test_pydantic_urls():
-    from pydantic import AnyUrl, PostgresDsn
-
-    app = typer.Typer()
-
-    @app.command()
-    def main(url: AnyUrl, dsn: PostgresDsn):
-        assert url.host == "example.com"
-        assert dsn.path == "/db"
-
-    url = "ftp://example.com/file"
-    dsn = "postgresql://user@localhost/db"
-    result = runner.invoke(app, [url, dsn])
-    assert result.exit_code == 0
-
-    for args, param in [
-        (["example.com", dsn], "url"),
-        ([url, "https://example.com"], "dsn"),
-    ]:
-        result = runner.invoke(app, args)
-        assert result.exit_code == 2
-        assert f"Invalid value for '{param}'" in result.output
-
-
-def test_email():
-    from pydantic import EmailStr
-
-    _check_conversion(EmailStr, "camila@EXAMPLE.COM", "camila", "camila@example.com")
-
-
-def test_pydantic_dates():
-    from pydantic import FutureDate, PastDate
-
-    _check_conversion(PastDate, "2000-01-01", "2999-01-01", date(2000, 1, 1))
-    _check_conversion(FutureDate, "2999-01-01", "2000-01-01", date(2999, 1, 1))
-
-
-def test_pydantic_datetimes():
-    from pydantic import AwareDatetime, NaiveDatetime
-
-    aware = "2000-01-01T12:00:00Z"
-    naive = "2000-01-01T12:00:00"
-    _check_conversion(AwareDatetime, aware, naive, datetime(2000, 1, 1, 12, tzinfo=UTC))
-    _check_conversion(NaiveDatetime, naive, aware, datetime(2000, 1, 1, 12))
-
-
-def test_finite_float():
-    from pydantic import FiniteFloat
-
-    _check_conversion(FiniteFloat, "3.5", "inf", 3.5)
-
-
-def test_uuid4():
-    from pydantic import UUID4
-
-    value = "d48edaa6-871a-4082-a196-4daab372d4a1"
-    _check_conversion(UUID4, value, "00000000-0000-0000-0000-000000000000", UUID(value))
-
-
-def test_pydantic_paths(tmp_path: Path):
-    from pydantic import DirectoryPath, FilePath, NewPath
-
-    app = typer.Typer()
-    source = tmp_path / "input.txt"
-    source.touch()
-    target = tmp_path / "output.txt"
-
-    @app.command()
-    def main(file: FilePath, directory: DirectoryPath, new: NewPath):
-        assert file == source
-        assert directory == tmp_path
-        assert new == target
-
-    result = runner.invoke(app, [str(source), str(tmp_path), str(target)])
-    assert result.exit_code == 0
-
-    for paths, param in [
-        ((tmp_path, tmp_path, target), "file"),
-        ((source, source, target), "directory"),
-        ((source, tmp_path, source), "new"),
-        ((source, tmp_path, tmp_path / "missing" / "output.txt"), "new"),
-    ]:
-        result = runner.invoke(app, [str(path) for path in paths])
-        assert result.exit_code == 2
-        assert f"Invalid value for '{param}'" in result.output
-
-
-def test_bytes():
-    from pydantic import Base64Bytes
-
-    app = typer.Typer()
-
-    @app.command()
-    def main(text: bytes, encoded: Base64Bytes):
-        assert text == encoded == b"hello"
-
-    result = runner.invoke(app, ["hello", "aGVsbG8="])
-    assert result.exit_code == 0
-
-
-def test_secret_str():
-    from pydantic import SecretStr
-
-    app = typer.Typer()
-
-    @app.command()
-    def main(secret: SecretStr):
-        assert secret.get_secret_value() == "typerrocks"
-        print(secret)
-
-    result = runner.invoke(app, ["typerrocks"])
-    assert result.exit_code == 0
-    assert result.stdout == "**********\n"
 
 
 def test_no_type():

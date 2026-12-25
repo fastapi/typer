@@ -164,4 +164,8 @@ Total: 0.30
 
 As `price` is already a `Decimal`, when you multiply `0.10` by `3` you get `0.30`, including that last zero.
 
-And if you want to receive a `float` and make sure it's not infinity or `NaN`, you can use Pydantic's `FiniteFloat`.
+## Finite numbers
+
+If you want to receive a `float` and make sure it's not infinity or `NaN`, you can use Pydantic's `FiniteFloat`.
+
+{* docs_src/parameter_types/number/tutorial005.py hl[2,8] *}

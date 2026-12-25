@@ -116,6 +116,26 @@ Ends at 2026-03-14 10:30:00
 
 Your function receives `01:30:00` as a Python `timedelta` of one hour and 30 minutes. So you can just add it to the `datetime` you get from `datetime.combine(day, start)`.
 
-If you want to make sure `day` is after today, you can use Pydantic's `FutureDate`. And for dates before today, you can use `PastDate`.
+## Dates in the past and in the future
+
+Imagine you want to check the dates on a passport.
+
+You can use Pydantic's `PastDate` to make sure it was issued before today. And you can use `FutureDate` to make sure it expires after today.
+
+{* docs_src/parameter_types/datetime/tutorial004.py hl[2,8:9] *}
+
+## Datetimes with and without a time zone
 
 For a `datetime` with a time zone, you can use Pydantic's `AwareDatetime`. And to accept only datetimes without a time zone, you can use `NaiveDatetime`.
+
+//// tab | With a time zone
+
+{* docs_src/parameter_types/datetime/tutorial005.py hl[4,10:11] *}
+
+////
+
+//// tab | Without a time zone
+
+{* docs_src/parameter_types/datetime/tutorial006.py hl[2,8:9] *}
+
+////

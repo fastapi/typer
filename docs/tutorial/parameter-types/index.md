@@ -106,7 +106,15 @@ Notice that even though you passed `5MiB`, inside your function you already have
 
 And as you declared `url` as an `HttpUrl`, you can use `url.host` to get `example.com`, with autocompletion in your editor. 😎
 
-If you also want to accept URLs with other schemes, e.g. `ftp://`, you can use `AnyUrl`. Or you can use a more specific type like `PostgresDsn` for a PostgreSQL connection string.
+### Other URLs
+
+Now imagine you want to import data from an FTP server into a PostgreSQL database.
+
+You can use `AnyUrl` to also accept URLs with other schemes, e.g. `ftp://`. And you can use `PostgresDsn` for the PostgreSQL connection string.
+
+{* docs_src/parameter_types/index/tutorial004.py hl[2,8] *}
+
+A PostgreSQL connection string can have several hosts. Here we just use the first one.
 
 ## IP addresses and networks
 
@@ -114,15 +122,45 @@ Imagine you want to check if an IP address like `192.0.2.1` is part of a network
 
 You can declare `address` as an `IPv4Address` and `network` as an `IPv4Network`, both from Python's [`ipaddress`](https://docs.python.org/3/library/ipaddress.html) module.
 
-Then inside your function you can just check `if address in network:`.
-
 For IPv6 you can use `IPv6Address` and `IPv6Network`. And if you want to accept either IPv4 or IPv6, you can use Pydantic's `IPvAnyAddress` and `IPvAnyNetwork`.
 
-## Other types
+//// tab | IPv4
 
-* If you want to validate an email address, you can use Pydantic's `EmailStr`. Just make sure you install `email-validator` first with `uv add email-validator`.
-* You can receive `bytes` directly in your function. And if the user passes Base64-encoded data, you can use Pydantic's `Base64Bytes` to get the decoded `bytes`.
-* If you use Pydantic's `SecretStr` for a password and accidentally print it, you will see `**********`. To also hide it while the user types it, use a [password prompt](../options/password.md).
+{* docs_src/parameter_types/index/tutorial005.py hl[1,9] *}
+
+////
+
+//// tab | IPv6
+
+{* docs_src/parameter_types/index/tutorial006.py hl[1,9] *}
+
+////
+
+//// tab | IPv4 or IPv6
+
+{* docs_src/parameter_types/index/tutorial007.py hl[2,8] *}
+
+////
+
+Notice that in all three cases you can just check `address in network`. 😎
+
+## Email and password
+
+You can use Pydantic's `EmailStr` to validate an email address. Just make sure you install `email-validator` first with `uv add email-validator`.
+
+And for the password you can use `SecretStr`.
+
+{* docs_src/parameter_types/index/tutorial008.py hl[4,11:12,15] *}
+
+If you accidentally print the password, you will see `**********`. And the [password prompt](../options/password.md) with `hide_input=True` hides it while the user types it.
+
+## Bytes
+
+You can receive `bytes` directly in your function. And if the user passes Base64-encoded data, you can use Pydantic's `Base64Bytes` to get the decoded `bytes`.
+
+{* docs_src/parameter_types/index/tutorial009.py hl[2,8] *}
+
+For example, `hello` encoded in Base64 is `aGVsbG8=`. So, if you pass `hello` and `aGVsbG8=`, your function receives `b"hello"` twice.
 
 ## Watch next
 
