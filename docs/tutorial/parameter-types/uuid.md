@@ -47,3 +47,9 @@ Error: Invalid value for 'user_id': Input should be a valid UUID, invalid group 
 ```
 
 </div>
+
+## UUID version 4
+
+If you only want to accept version 4 UUIDs, you can use Pydantic's `UUID4` instead of `UUID`.
+
+{* docs_src/parameter_types/uuid/tutorial002.py hl[2,8] *}
