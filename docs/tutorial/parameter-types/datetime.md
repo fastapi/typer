@@ -95,3 +95,27 @@ Error: Invalid value for 'launch_date': Value error, '1969-10-29T10:00:00' does 
 ```
 
 </div>
+
+## Dates, times and durations
+
+Imagine you want to calculate when a meeting ends.
+
+You can use `date` for the day, `time` for the start time and `timedelta` for the duration.
+
+{* docs_src/parameter_types/datetime/tutorial003.py hl[1,9:10] *}
+
+<div class="termy">
+
+```console
+$ uv run python main.py 2026-03-14 09:00 --duration 01:30:00
+
+Ends at 2026-03-14 10:30:00
+```
+
+</div>
+
+Your function receives `01:30:00` as a Python `timedelta` of one hour and 30 minutes. So you can just add it to the `datetime` you get from `datetime.combine(day, start)`.
+
+If you want to make sure `day` is after today, you can use Pydantic's `FutureDate`. And for dates before today, you can use `PastDate`.
+
+For a `datetime` with a time zone, you can use Pydantic's `AwareDatetime`. And to accept only datetimes without a time zone, you can use `NaiveDatetime`.

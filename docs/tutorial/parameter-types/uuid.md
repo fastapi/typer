@@ -26,6 +26,8 @@ You can declare a *CLI parameter* as a UUID:
 
 Your Python code will receive a standard Python [`UUID`](https://docs.python.org/3.8/library/uuid.html) object with all its attributes and methods, and as you are annotating your function parameter with that type, you will have type checks, autocompletion in your editor, etc.
 
+If you only want to accept version 4 UUIDs, you can use Pydantic's `UUID4` instead of `UUID`.
+
 Check it:
 
 <div class="termy">

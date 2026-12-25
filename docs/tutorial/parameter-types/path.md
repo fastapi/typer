@@ -42,6 +42,12 @@ Config is a directory, will use all its config files
 
 ## Path validations
 
+You can use Pydantic's `FilePath` for an existing file or `DirectoryPath` for an existing directory.
+
+And if you want to create a new file, you can use `NewPath` to make sure the path doesn't exist yet and its parent directory does.
+
+In all three cases your function receives a standard Python `Path` object.
+
 You can perform several validations for `Path` *CLI parameters*:
 
 * `exists`: if set to true, the file or directory needs to exist for this value to be valid. If this is not required and a file does indeed not exist, then all further checks are silently skipped.

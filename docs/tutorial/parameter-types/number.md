@@ -143,3 +143,25 @@ Verbose level is 3
 ```
 
 </div>
+
+## Decimal numbers
+
+Let's say you want to calculate the total price of several items.
+
+You can use Python's [`Decimal`](https://docs.python.org/3/library/decimal.html) for the price and Pydantic's `NonNegativeInt` to make sure the quantity isn't negative.
+
+{* docs_src/parameter_types/number/tutorial004.py hl[1,4,10:11] *}
+
+<div class="termy">
+
+```console
+$ uv run python main.py 0.10 --quantity 3
+
+Total: 0.30
+```
+
+</div>
+
+As `price` is already a `Decimal`, when you multiply `0.10` by `3` you get `0.30`, including that last zero.
+
+And if you want to receive a `float` and make sure it's not infinity or `NaN`, you can use Pydantic's `FiniteFloat`.
