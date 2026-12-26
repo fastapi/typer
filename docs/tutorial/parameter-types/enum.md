@@ -143,3 +143,19 @@ Error: Invalid value for '--network': 'capsule' is not one of 'simple', 'conv', 
 ```
 
 </div>
+
+### Lists and tuples with `Literal`
+
+You can also use `Literal` for each item in a `list` or for a specific position in a `tuple`.
+
+{* docs_src/parameter_types/enum/tutorial005.py hl[10:11] *}
+
+<div class="termy">
+
+```console
+$ uv run python main.py 2 chocolate --topping nuts --topping fudge
+
+2 scoops of chocolate with nuts and fudge
+```
+
+</div>

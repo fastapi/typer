@@ -19,6 +19,7 @@ from ._click.utils import (
 from ._display import get_error_msg
 from ._typing import (
     Annotated,
+    Literal,
     get_args,
     get_origin,
     is_literal_type,
@@ -113,7 +114,7 @@ def cli_type(annotation: Any) -> Any:
     origin = get_origin(annotation)
     if origin is list or origin is tuple:
         args = tuple(unwrap_annotated(arg) for arg in get_args(annotation))
-        assert not any(get_origin(arg) for arg in args), (
+        assert all(get_origin(arg) in (None, Literal) for arg in args), (
             f"{origin.__name__.title()} types with complex sub-types are not currently supported"
         )
         return origin[args]

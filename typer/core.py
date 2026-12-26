@@ -178,26 +178,33 @@ class _TyperParameter(_click.core.Parameter):
     def get_error_hint(self) -> str:
         return f"'{self.display_name_raw}'"
 
+    def _choice_label(self, choices: tuple[Any, ...], ctx: _click.Context) -> str:
+        if not self.show_choices:
+            type_names = [self._bare_type(type(c)) for c in choices]
+            return "|".join(dict.fromkeys(type_names))
+        normalized_mapping = {
+            c: normalize_choice_value(c, self.type_descriptor.case_sensitive, ctx)
+            for c in choices
+        }
+        return "|".join(normalized_mapping.values())
+
     def display_type(self, ctx: _click.Context) -> str:
         """Formatted type string for help, e.g. ``<int>``"""
         desc = self.type_descriptor
-        if desc.is_choice:
-            if not self.show_choices:
-                type_names = [self._bare_type(type(c)) for c in desc.choices or ()]
-                label = "|".join([*dict.fromkeys(type_names)])
-            else:
-                normalized_mapping = {
-                    c: normalize_choice_value(c, desc.case_sensitive, ctx)
-                    for c in desc.choices or ()
-                }
-                label = "|".join(normalized_mapping.values())
+        choices = desc.choices
+        if choices is not None:
+            label = self._choice_label(choices, ctx)
             if desc.is_list:
                 label = f"list[{label}]"
         elif desc.is_list:
             label = self.bare_type()
         elif desc.is_tuple:
-            labels = [self._bare_type(arg) for arg in get_args(desc.annotation)]
-            label = ",".join(labels)
+            label = ",".join(
+                self._choice_label(get_args(arg), ctx)
+                if get_origin(arg) is Literal
+                else self._bare_type(arg)
+                for arg in get_args(desc.annotation)
+            )
         elif desc.is_datetime:
             formats = desc.parameter_info.formats
             if formats is not None:
