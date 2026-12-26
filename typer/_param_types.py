@@ -142,16 +142,16 @@ def coerce_cli_choice(
     case_sensitive: bool,
     ctx: Context | None = None,
 ) -> Any:
-    if any(isinstance(choice, Enum) and value is choice for choice in choices):
+    if isinstance(value, Enum) and any(value is choice for choice in choices):
         return value
-    normalized_mapping = {
-        c: normalize_choice_value(c, case_sensitive, ctx) for c in choices
-    }
     normed_value = normalize_choice_value(value, case_sensitive, ctx)
-    for original, normalized in normalized_mapping.items():
+    normalized_choices = []
+    for choice in choices:
+        normalized = normalize_choice_value(choice, case_sensitive, ctx)
         if normalized == normed_value:
-            return original
-    choices_str = ", ".join(map(repr, normalized_mapping.values()))
+            return choice
+        normalized_choices.append(normalized)
+    choices_str = ", ".join(map(repr, normalized_choices))
     raise ValueError(f"{value!r} is not one of {choices_str}.")
 
 
