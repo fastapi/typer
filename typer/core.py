@@ -182,11 +182,10 @@ class _TyperParameter(_click.core.Parameter):
         if not self.show_choices:
             type_names = [self._bare_type(type(c)) for c in choices]
             return "|".join(dict.fromkeys(type_names))
-        normalized_mapping = {
-            c: normalize_choice_value(c, self.type_descriptor.case_sensitive, ctx)
+        return "|".join(
+            normalize_choice_value(c, self.type_descriptor.case_sensitive, ctx)
             for c in choices
-        }
-        return "|".join(normalized_mapping.values())
+        )
 
     def display_type(self, ctx: _click.Context) -> str:
         """Formatted type string for help, e.g. ``<int>``"""

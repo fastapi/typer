@@ -135,6 +135,19 @@ def test_list_requires_single_type() -> None:
         runner.invoke(app, ["hello", "342"])
 
 
+@pytest.mark.parametrize(("cli_value", "expected"), [("1", 1), ("True", True)])
+def test_literal_equal_values_with_different_types(cli_value, expected):
+    app = typer.Typer()
+
+    @app.command()
+    def main(value: Literal[1, True]):
+        assert value == expected
+        assert type(value) is type(expected)
+
+    result = runner.invoke(app, [cli_value])
+    assert result.exit_code == 0
+
+
 def test_literal_list_and_tuple():
     app = typer.Typer()
 
@@ -647,6 +660,7 @@ def test_argv_encoding_fallback(
             "<list[SomeEnum]>",
         ),
         pytest.param(Annotated[Literal["x", "y"], typer.Option(...)], "<x|y>"),
+        pytest.param(Annotated[Literal[1, True], typer.Option(...)], "<1|True>"),
         pytest.param(
             Annotated[
                 tuple[Literal["A", "B"], int], typer.Option(case_sensitive=False)
