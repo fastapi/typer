@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.30.1 (2026-12-26)
+
 ### Fixes
 
 * 🐛 Fix `Literal` choices with equal values and different types. PR [#2070](https://github.com/fastapi/typer/pull/2070) by [@tiangolo](https://github.com/tiangolo).
