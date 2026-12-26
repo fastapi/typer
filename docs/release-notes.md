@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.30.0 (2026-12-26)
+
 ### Features
 
 * ✨ Support `Literal` in lists and tuples. PR [#2068](https://github.com/fastapi/typer/pull/2068) by [@tiangolo](https://github.com/tiangolo).
