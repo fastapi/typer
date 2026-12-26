@@ -5,7 +5,7 @@ import typer
 import typer.completion
 from typer.testing import CliRunner
 
-from tests.utils import needs_rich
+from tests.utils import needs_rich, normalize_rich_output
 
 runner = CliRunner()
 
@@ -298,3 +298,38 @@ def test_rich_lowercase_bracketed_metavar() -> None:
     usage_line = result.output.splitlines()[0]
     assert usage_line.startswith("Usage: typer [path_or_module] run [OPTIONS] {name}")
     assert "Try 'typer [path_or_module] run --help' for help." in result.output
+
+
+@needs_rich
+def test_rich_utils_show_default_empty_string() -> None:
+    # An empty string default must still be shown, as [default: ""],
+    # matching Click. Before the fix it was dropped entirely because the
+    # empty string is falsy.
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        name: str = typer.Option("", help="Name to greet", show_default=True),
+        nickname: str = typer.Argument("", help="Nickname", show_default=True),
+    ) -> None:
+        print(f"Hello {name} {nickname}")
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    output = normalize_rich_output(result.stdout)
+    assert output.count('[default: ""]') == 2
+
+
+def test_show_default_empty_string_without_rich() -> None:
+    # Same as above, through the plain (non-Rich) help formatter.
+    app = typer.Typer(rich_markup_mode=None)
+
+    @app.command()
+    def main(
+        name: str = typer.Option("", help="Name to greet", show_default=True),
+    ) -> None:
+        print(f"Hello {name}")
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert '[default: ""]' in result.stdout
