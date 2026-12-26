@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Features
+
+* ✨ Support `Literal` in lists and tuples. PR [#2068](https://github.com/fastapi/typer/pull/2068) by [@tiangolo](https://github.com/tiangolo).
+
 ### Docs
 
 * 📝 Document and test more CLI parameter types supported by Pydantic. PR [#2065](https://github.com/fastapi/typer/pull/2065) by [@tiangolo](https://github.com/tiangolo).
