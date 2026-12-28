@@ -416,7 +416,10 @@ class _AtomicFile:
         if self.closed:
             return  # pragma: no cover
         self._f.close()
-        os.replace(self._tmp_filename, self._real_filename)
+        if delete:
+            os.remove(self._tmp_filename)
+        else:
+            os.replace(self._tmp_filename, self._real_filename)
         self.closed = True
 
     def __getattr__(self, name: str) -> Any:
@@ -431,7 +434,7 @@ class _AtomicFile:
         exc_value: BaseException | None,
         tb: TracebackType | None,
     ) -> None:
-        self.close(delete=exc_type is not None)
+        self.close()
 
     def __repr__(self) -> str:
         return repr(self._f)

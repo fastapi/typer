@@ -1,6 +1,7 @@
 import os
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from copy import copy
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
@@ -10,15 +11,12 @@ from ._click.exceptions import BadParameter, UsageError
 from ._display import get_error_msg
 from ._param_types import (
     ParameterAnnotation,
-    _open_cli_file,
     annotation_from_prompt,
     choice_coercion_annotation,
     cli_type,
-    file_coercion_annotation,
     is_file_annotation,
     lenient_issubclass,
     path_type_name,
-    resolve_file_mode,
     routes_to_path,
     validate_annotation_structure,
 )
@@ -36,7 +34,6 @@ class TypeDescriptor:
     annotation: ParameterAnnotation
     validation_annotation: ParameterAnnotation
     parameter_info: ParameterInfo
-    file_annotation: Any | None
 
     @property
     def is_list(self) -> bool:
@@ -67,7 +64,20 @@ class TypeDescriptor:
 
     @property
     def is_file(self) -> bool:
-        return self.file_annotation is not None
+        if self.is_list or self.is_tuple:
+            return any(is_file_annotation(arg) for arg in get_args(self.annotation))
+        return is_file_annotation(self.annotation)
+
+    def for_file_completion(self) -> "TypeDescriptor":
+        # Keep file names available without running parsers or validators that
+        # could open an output file and truncate it.
+        info = copy(self.parameter_info)
+        info.parser = None
+        return TypeDescriptor(
+            annotation=self.annotation,
+            validation_annotation=self.annotation,
+            parameter_info=info,
+        )
 
     @property
     def path_type(self) -> str:
@@ -107,10 +117,7 @@ class TypeDescriptor:
             return os.path.pathsep
         if self.is_list:
             args = get_args(self.annotation)
-            if len(args) == 1 and (
-                is_file_annotation(args[0])
-                or routes_to_path(args[0], self.parameter_info)
-            ):
+            if len(args) == 1 and routes_to_path(args[0], self.parameter_info):
                 return os.path.pathsep
         return None
 
@@ -126,7 +133,6 @@ def resolve_type_descriptor(
         annotation=base_type,
         validation_annotation=annotation,
         parameter_info=parameter_info,
-        file_annotation=file_coercion_annotation(annotation),
     )
 
 
@@ -173,51 +179,6 @@ class AdapterRuntimeParam(RuntimeParam):
 
 
 @dataclass(frozen=True)
-class FileRuntimeParam(RuntimeParam):
-    """Coercion by opening CLI file paths into IO streams."""
-
-    file_annotation: Any
-
-    def _coerce_value(self, value: Any, param: "_TyperParameter", ctx: Context) -> Any:
-        def coerce_non_file(item: Any, annotation: Any) -> Any:
-            # Ensure non-file annotations (e.g. in mixed tuples) are also dealt with
-            type_desc = resolve_type_descriptor(annotation, self.parameter_info)
-            return build_runtime_param(type_desc)._coerce_value(
-                item, param=param, ctx=ctx
-            )
-
-        def open_file(item: Any, annotation: Any) -> Any:
-            mode = resolve_file_mode(self.parameter_info, annotation)
-            return _open_cli_file(
-                item, self.parameter_info, mode=mode, param=param, ctx=ctx
-            )
-
-        if isinstance(value, (list, tuple)):
-            # tuple may be heterogeneous,
-            # lists should have a single type which will be duplicated
-            annotations: Any = (
-                self.file_annotation
-                if isinstance(self.file_annotation, tuple)
-                else (self.file_annotation,) * len(value)
-            )
-            pairs = list(zip(value, annotations, strict=True))
-            # Validate non-file elements before opening files, so a bad
-            # sibling value does not leave an unclosed file handle.
-            coerced = [
-                item if is_file_annotation(ann) else coerce_non_file(item, ann)
-                for item, ann in pairs
-            ]
-            zipped = zip(coerced, annotations, strict=True)
-            return type(value)(
-                open_file(item, ann) if is_file_annotation(ann) else item
-                for item, ann in zipped
-            )
-
-        assert is_file_annotation(self.file_annotation)
-        return open_file(value, self.file_annotation)
-
-
-@dataclass(frozen=True)
 class PassThroughRuntimeParam(RuntimeParam):
     """Coercion for annotations that cannot use a Pydantic TypeAdapter."""
 
@@ -242,8 +203,6 @@ def build_runtime_param(descriptor: TypeDescriptor) -> RuntimeParam:
         "annotation": descriptor.annotation,
         "parameter_info": descriptor.parameter_info,
     }
-    if descriptor.file_annotation is not None:
-        return FileRuntimeParam(**args, file_annotation=descriptor.file_annotation)
     adapter = _adapters.try_build_adapter(
         descriptor.validation_annotation, descriptor.parameter_info
     )

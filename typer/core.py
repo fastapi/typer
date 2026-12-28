@@ -104,8 +104,14 @@ class _TyperParameter(_click.core.Parameter):
         return self._runtime_param
 
     def process_value(self, ctx: _click.Context, value: Any) -> Any:
+        # A prompt retry discards only the previous attempt for this parameter.
+        if self in ctx._parameter_files:
+            ctx._parameter_files[self].close()
+        if ctx.resilient_parsing and self.type_descriptor.is_file:
+            runtime = build_runtime_param(self.type_descriptor.for_file_completion())
+            value = runtime.coerce(value, param=self, ctx=ctx)
         # Only plain bool flags can skip validation.
-        if not (
+        elif not (
             self.type_descriptor.validation_annotation is bool
             and isinstance(value, bool)
         ):
