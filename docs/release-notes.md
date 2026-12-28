@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.30.2 (2026-12-28)
+
 ### Fixes
 
 * 🐛 Fix ignored Pydantic constraints on `Decimal` parameters. PR [#2074](https://github.com/fastapi/typer/pull/2074) by [@tiangolo](https://github.com/tiangolo).
