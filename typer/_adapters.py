@@ -3,6 +3,7 @@ import sys
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
+from decimal import Decimal
 from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, get_args, get_origin
@@ -85,11 +86,18 @@ def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter
     origin = get_origin(annotation)
     if origin is Annotated:
         base, *metadata = get_args(annotation)
+        has_range = parameter_info.min is not None or parameter_info.max is not None
+        if base is Decimal:
+            # Replacing the Decimal schema drops constraints on older Pydantic versions.
+            if parameter_info.parser is None and not has_range:
+                return TypeAdapter(annotation)
+            return _build_decimal_adapter(metadata, parameter_info)
+
         # Apply the user's metadata to the same schema Typer uses for the bare type.
         schema = GetPydanticSchema(
             lambda source, _: build_adapter(source, parameter_info).core_schema
         )
-        if parameter_info.min is not None or parameter_info.max is not None:
+        if has_range:
             # Keep Field(ge=..., le=...) from overwriting Typer's range on the same schema.
             metadata.insert(0, AfterValidator(lambda value: value))
         return TypeAdapter(Annotated[base, schema, *metadata])
@@ -256,6 +264,22 @@ def _build_number_adapter(
             constrained_type: Any = Annotated[number_class, Field(**field_kwargs)]  # ty: ignore[invalid-type-form]
             return TypeAdapter(constrained_type)
         return TypeAdapter(number_class)
+
+
+def _build_decimal_adapter(
+    metadata: list[Any], parameter_info: ParameterInfo
+) -> TypeAdapter[Decimal]:
+    validate = build_leaf_adapter(Decimal, parameter_info).validate_python
+    parse_first = parameter_info.parser is not None or parameter_info.clamp
+    validator = BeforeValidator(validate) if parse_first else AfterValidator(validate)
+    # Keep constraints on Decimal itself and user validators outside Typer's.
+    for index, item in enumerate(metadata):
+        if hasattr(item, "__get_pydantic_core_schema__"):
+            metadata.insert(index, validator)
+            break
+    else:
+        metadata.append(validator)
+    return TypeAdapter(Annotated[Decimal, *metadata])
 
 
 # CHOICE #

@@ -1,4 +1,5 @@
 import sys
+from decimal import Decimal
 from operator import not_
 from pathlib import Path
 from typing import Annotated
@@ -10,7 +11,8 @@ from typer.testing import CliRunner
 runner = CliRunner()
 
 
-def test_annotated_constraints():
+@pytest.mark.parametrize("number_type", [int, Decimal])
+def test_annotated_constraints(number_type):
     from pydantic import AfterValidator, Field
 
     app = typer.Typer()
@@ -18,7 +20,7 @@ def test_annotated_constraints():
     @app.command()
     def cmd(
         limit: Annotated[
-            int,
+            number_type,
             Field(gt=0, le=20),
             typer.Option(max=10, prompt=True),
             AfterValidator(lambda value: value + 1),
@@ -26,14 +28,61 @@ def test_annotated_constraints():
     ):
         print(limit)
 
-    result = runner.invoke(app, input="3\n")
+    result = runner.invoke(app, input="10\n")
     assert result.exit_code == 0
-    assert result.stdout.endswith("4\n")
+    assert result.stdout.endswith("11\n")
 
     for value, error in [("0", "greater than 0"), ("11", "less than or equal to 10")]:
         result = runner.invoke(app, ["--limit", value])
         assert result.exit_code == 2
         assert error in result.output
+
+
+@pytest.mark.parametrize(
+    ("argument", "cli_value", "expected"),
+    [
+        (typer.Argument(), "1.23", "1.23"),
+        (typer.Argument(max=10, clamp=True), "11.234", "10"),
+        (typer.Argument(parser=lambda s: Decimal(s.lstrip("$"))), "$2.50", "2.50"),
+    ],
+)
+def test_annotated_decimal_constraints(argument, cli_value, expected):
+    from pydantic import Field
+
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(price: Annotated[Decimal, Field(gt=0, decimal_places=2), argument]):
+        assert isinstance(price, Decimal)
+        assert price == Decimal(expected)
+
+    result = runner.invoke(app, [cli_value])
+    assert result.exit_code == 0
+
+    for value, error in [("0", "greater than 0"), ("1.234", "2 decimal places")]:
+        result = runner.invoke(app, [value])
+        assert result.exit_code == 2
+        assert error in result.output
+
+
+def test_annotated_decimal_before_validator():
+    from pydantic import BeforeValidator, Field
+
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        price: Annotated[
+            Decimal,
+            Field(decimal_places=2),
+            BeforeValidator(lambda value: value.replace(",", ".")),
+            typer.Argument(max=10, clamp=True),
+        ],
+    ):
+        assert price == Decimal("1.23")
+
+    result = runner.invoke(app, ["1,23"])
+    assert result.exit_code == 0
 
 
 def test_annotated_bool_flag():
