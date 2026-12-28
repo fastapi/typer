@@ -20,9 +20,12 @@ from pydantic.errors import PydanticSchemaGenerationError
 
 from ._click import _compat
 from ._param_types import (
+    _open_cli_file,
     coerce_cli_choice,
     coerce_cli_path,
+    is_file_annotation,
     lenient_issubclass,
+    resolve_file_mode,
     routes_to_path,
     validate_annotation_structure,
 )
@@ -118,6 +121,8 @@ def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter
     if origin is tuple:
         types = get_args(annotation)
         adapters = [build_adapter(t, parameter_info) for t in types]
+        # Validate other values before opening files, which may truncate them.
+        order = sorted(range(len(types)), key=lambda i: is_file_annotation(types[i]))
 
         def parse_tuple(value: Any, info: ValidationInfo) -> tuple[Any, ...]:
             if not isinstance(value, (list, tuple)):
@@ -126,11 +131,10 @@ def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter
                 raise ValueError(
                     f"{len(adapters)} values are required, but {len(value)} given."
                 )
-            context = info.context
-            return tuple(
-                adapter.validate_python(item, context=context)
-                for adapter, item in zip(adapters, value, strict=False)
-            )
+            items = list(value)
+            for i in order:
+                items[i] = adapters[i].validate_python(value[i], context=info.context)
+            return tuple(items)
 
         return TypeAdapter(Annotated[tuple[Any, ...], BeforeValidator(parse_tuple)])
 
@@ -141,6 +145,9 @@ def build_leaf_adapter(
     annotation: Any, parameter_info: ParameterInfo
 ) -> TypeAdapter[Any]:
     """Build a Pydantic TypeAdapter for a leaf CLI annotation and constraints."""
+    if is_file_annotation(annotation):
+        return _build_file_adapter(annotation, parameter_info)
+
     if parameter_info.parser is not None:
         parser = parameter_info.parser
 
@@ -298,6 +305,19 @@ def _build_choice_adapter(
         )
 
     return TypeAdapter(Annotated[Any, BeforeValidator(parse_choice)])
+
+
+# FILE #
+def _build_file_adapter(
+    annotation: Any, parameter_info: ParameterInfo
+) -> TypeAdapter[Any]:
+    mode = resolve_file_mode(parameter_info, annotation)
+
+    def parse_file(value: Any, info: ValidationInfo) -> Any:
+        ctx, param = validation_ctx_param(info)
+        return _open_cli_file(value, parameter_info, mode=mode, param=param, ctx=ctx)
+
+    return TypeAdapter(Annotated[Any, BeforeValidator(parse_file)])
 
 
 # PATH #

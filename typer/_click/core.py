@@ -267,6 +267,8 @@ class Context:
         self._depth = 0
         self._parameter_source: dict[str, ParameterSource] = {}
         self._exit_stack = ExitStack()
+        self._parameter_files: dict[Parameter, ExitStack] = {}
+        self._command_invoked = False
 
     def __enter__(self) -> "Context":
         self._depth += 1
@@ -712,7 +714,13 @@ class Command(ABC):
         ctx = self.context_class(self, info_name=info_name, parent=parent, **extra)
 
         with ctx.scope(cleanup=False):
-            self.parse_args(ctx, args)
+            try:
+                self.parse_args(ctx, args)
+            except BaseException:
+                # The caller never receives the context to close these files.
+                for files in reversed(ctx._parameter_files.values()):
+                    files.close()
+                raise
         return ctx
 
     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
@@ -745,6 +753,7 @@ class Command(ABC):
             echo(style(message, fg="red"), err=True)
 
         if self.callback is not None:
+            ctx._command_invoked = True
             return ctx.invoke(self.callback, **ctx.params)
 
     def shell_complete(self, ctx: Context, incomplete: str) -> list["CompletionItem"]:

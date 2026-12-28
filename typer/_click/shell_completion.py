@@ -1,6 +1,7 @@
 import re
 from abc import ABC, abstractmethod
-from collections.abc import MutableMapping
+from collections.abc import Generator, MutableMapping
+from contextlib import ExitStack, contextmanager
 from typing import Any, ClassVar, TypeVar
 
 from .core import Command, Context, Parameter, ParameterSource
@@ -97,9 +98,9 @@ class ShellComplete(ABC):
         from the complete args. Call that object's ``shell_complete``
         method to get the completions for the incomplete value.
         """
-        ctx = _resolve_context(self.cli, self.ctx_args, self.prog_name, args)
-        obj, incomplete = _resolve_incomplete(ctx, args, incomplete)
-        return obj.shell_complete(ctx, incomplete)
+        with _resolve_context(self.cli, self.ctx_args, self.prog_name, args) as ctx:
+            obj, incomplete = _resolve_incomplete(ctx, args, incomplete)
+            return obj.shell_complete(ctx, incomplete)
 
     @abstractmethod
     def format_completion(self, item: CompletionItem) -> str:
@@ -224,42 +225,31 @@ def _is_incomplete_option(ctx: Context, args: list[str], param: Parameter) -> bo
     return last_option is not None and last_option in param.opts
 
 
+@contextmanager
 def _resolve_context(
     cli: Command,
     ctx_args: MutableMapping[str, Any],
     prog_name: str,
     args: list[str],
-) -> Context:
-    """Produce the context hierarchy starting with the command and
-    traversing the complete arguments. This only follows the commands,
-    it doesn't trigger input prompts or callbacks.
-    """
+) -> Generator[Context, None, None]:
+    """Keep the command contexts and their files open through completion."""
     # avoid circular imports
     from ..core import TyperGroup
 
     ctx_args["resilient_parsing"] = True
-    with cli.make_context(prog_name, args.copy(), **ctx_args) as ctx:
-        args = ctx._protected_args + ctx.args
-
-        while args:
-            command = ctx.command
-
-            if isinstance(command, TyperGroup):
-                # if not command.chain:
-                name, cmd, args = command.resolve_command(ctx, args)
-
-                if cmd is None:
-                    return ctx
-
-                with cmd.make_context(
-                    name, args, parent=ctx, resilient_parsing=True
-                ) as sub_ctx:
-                    ctx = sub_ctx
-                    args = ctx._protected_args + ctx.args
-            else:  # pragma: no cover
+    with ExitStack() as stack:
+        ctx = stack.enter_context(cli.make_context(prog_name, args.copy(), **ctx_args))
+        while isinstance(ctx.command, TyperGroup):
+            args = ctx._protected_args + ctx.args
+            if not args:
                 break
-
-    return ctx
+            name, cmd, args = ctx.command.resolve_command(ctx, args)
+            if cmd is None:
+                break
+            ctx = stack.enter_context(
+                cmd.make_context(name, args, parent=ctx, resilient_parsing=True)
+            )
+        yield ctx
 
 
 def _resolve_incomplete(

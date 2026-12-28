@@ -1,14 +1,17 @@
 import os
 import stat
+import sys
 from collections.abc import Sequence
+from contextlib import ExitStack
 from datetime import datetime
 from enum import Enum
+from io import IOBase
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any, TypeAlias, cast
 from uuid import UUID
 
 from ._click import Context
-from ._click._compat import open_stream
+from ._click._compat import _AtomicFile, open_stream
 from ._click.exceptions import BadParameter
 from ._click.utils import (
     LazyFile,
@@ -287,29 +290,9 @@ def is_file_annotation(annotation: Any) -> bool:
     return lenient_issubclass(unwrap_annotated(annotation), CLI_FILE_TYPES)
 
 
-def file_coercion_annotation(annotation: Any) -> Any | None:
-    """Return the file marker type when this parameter opens files."""
-    annotation = unwrap_annotated(annotation)
-    origin = get_origin(annotation)
-    if origin is list:
-        args = get_args(annotation)
-        if args and all(is_file_annotation(arg) for arg in args):
-            return args[0]
-        return None
-    if origin is tuple:
-        args = get_args(annotation)
-        if args and any(is_file_annotation(arg) for arg in args):
-            return args
-        return None
-    if is_file_annotation(annotation):
-        return annotation
-    return None
-
-
 def resolve_file_mode(parameter_info: ParameterInfo, annotation: Any) -> str:
     if parameter_info.mode is not None:
         return parameter_info.mode
-    annotation = unwrap_annotated(annotation)
     if lenient_issubclass(annotation, FileBinaryWrite):
         return "wb"
     if lenient_issubclass(annotation, FileTextWrite):
@@ -335,15 +318,40 @@ def _open_cli_file(
     try:
         lazy = parameter_info.lazy
         if lazy is None:
-            if os.fspath(path) == "-":
-                lazy = False
-            elif "w" in mode:
-                lazy = True
-            else:
-                lazy = False
+            lazy = os.fspath(path) != "-" and "w" in mode
 
-        if lazy:
-            lf = LazyFile(
+        f: LazyFile | IO[Any]
+        if ctx is not None and ctx.resilient_parsing and any(m in mode for m in "wax+"):
+            # Keep the requested name and mode for callbacks without opening the
+            # actual output file during shell completion.
+            f = open(
+                path,
+                mode,
+                encoding=None if "b" in mode else parameter_info.encoding,
+                errors=None if "b" in mode else parameter_info.errors,
+                opener=lambda _path, _flags: os.open(os.devnull, os.O_RDWR),
+            )
+            should_close = True
+        elif parameter_info.parser is not None:
+            parsed = parameter_info.parser(os.fspath(path))
+            if not isinstance(parsed, IOBase) or any(
+                parsed is stream or parsed is getattr(stream, "buffer", None)
+                for stream in (sys.stdin, sys.stdout, sys.stderr)
+            ):
+                return cast("IO[Any]", parsed)
+            f = cast("IO[Any]", parsed)
+            should_close = True
+        elif lazy:
+            f = LazyFile(
+                path,
+                mode,
+                parameter_info.encoding,
+                parameter_info.errors,
+                atomic=parameter_info.atomic,
+            )
+            should_close = f.should_close
+        else:
+            f, should_close = open_stream(
                 path,
                 mode,
                 parameter_info.encoding,
@@ -351,26 +359,18 @@ def _open_cli_file(
                 atomic=parameter_info.atomic,
             )
 
-            if ctx is not None:
-                ctx.call_on_close(lf.close_intelligently)
-
-            return cast("IO[Any]", lf)
-
-        f, should_close = open_stream(
-            path,
-            mode,
-            parameter_info.encoding,
-            parameter_info.errors,
-            atomic=parameter_info.atomic,
-        )
-
-        if ctx is not None:
-            if should_close:
-                ctx.call_on_close(safecall(f.close))
+        if ctx is not None and param is not None:
+            files = ctx._parameter_files.get(param)
+            if files is None:
+                files = ctx._parameter_files[param] = ExitStack()
+                ctx.call_on_close(files.close)
+            if isinstance(f, (LazyFile, _AtomicFile)):
+                if should_close:
+                    files.callback(lambda: f.close(delete=not ctx._command_invoked))
             else:
-                ctx.call_on_close(safecall(f.flush))
+                files.callback(safecall(f.close if should_close else f.flush))
 
-        return f
+        return cast("IO[Any]", f)
     except OSError as exc:
         filename = _escape_control_characters(format_filename(path))
         raise BadParameter(

@@ -1,5 +1,8 @@
 import os
+import sys
+from io import StringIO
 from pathlib import Path
+from typing import Annotated
 
 import pytest
 import typer
@@ -77,6 +80,267 @@ def test_coercion_path_dash(tmp_path: Path) -> None:
     assert result.exit_code == 2
 
 
+def test_file_parser() -> None:
+    app = typer.Typer()
+
+    @app.command()
+    def main(source: Annotated[typer.FileText, typer.Option(parser=StringIO)]):
+        print(source.read())
+
+    result = runner.invoke(app, ["--source", "hello"])
+    assert result.exit_code == 0
+    assert result.stdout == "hello\n"
+
+
+def test_file_parser_open(tmp_path: Path) -> None:
+    app = typer.Typer()
+    stream = StringIO("default")
+    opened = []
+
+    @app.command()
+    def main(source: Annotated[typer.FileText, typer.Option(parser=open)] = stream):
+        opened.append(source)
+        print(source.read())
+
+    result = runner.invoke(app)
+    assert result.exit_code == 0
+    assert result.stdout == "default\n"
+    assert not stream.closed
+
+    path = tmp_path / "source.txt"
+    path.write_text("hello", encoding="utf-8")
+    result = runner.invoke(app, ["--source", str(path)])
+    assert result.exit_code == 0
+    assert result.stdout == "hello\n"
+    assert opened[-1].closed
+
+    result = runner.invoke(app, ["--source", str(tmp_path / "missing.txt")])
+    assert result.exit_code == 2
+    assert "missing.txt" in result.output
+
+
+def test_file_parser_stdout() -> None:
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        output: Annotated[
+            typer.FileTextWrite, typer.Option(parser=lambda _: sys.stdout)
+        ],
+    ):
+        output.write("hello")
+
+    result = runner.invoke(app, ["--output", "-"])
+    assert result.exit_code == 0
+    assert result.stdout == "hello"
+
+
+def test_file_list_validator(tmp_path: Path) -> None:
+    from pydantic import AfterValidator
+
+    app = typer.Typer()
+    first = tmp_path / "first.txt"
+    first.write_text("hello", encoding="utf-8")
+    empty = tmp_path / "empty.txt"
+    empty.touch()
+    opened = []
+
+    def reject_empty(file):
+        opened.append(file)
+        if not file.read():
+            raise ValueError("Empty file")
+        return file
+
+    @app.command()
+    def main(files: list[Annotated[typer.FileText, AfterValidator(reject_empty)]]):
+        pass  # pragma: no cover
+
+    result = runner.invoke(app, [str(first), str(empty)])
+    assert result.exit_code == 2
+    assert "Empty file" in result.output
+    assert len(opened) == 2
+    assert all(file.closed for file in opened)
+
+
+@pytest.mark.parametrize("lazy", [False, True])
+@pytest.mark.parametrize("reject", ["validator", "callback", "confirmation"])
+def test_file_validator_atomic_prompt(tmp_path: Path, lazy: bool, reject: str) -> None:
+    from pydantic import AfterValidator
+
+    app = typer.Typer()
+    original = tmp_path / "existing.txt"
+    original.write_text("original", encoding="utf-8")
+    target = tmp_path / "new.txt"
+
+    def check_output(file):
+        assert file.writable()  # Open the stream even when the file is lazy.
+        if reject == "validator" and Path(file.name).exists():
+            raise ValueError("File already exists")
+        return file
+
+    def prevent_overwrite(file):
+        if Path(file.name).exists():
+            raise typer.BadParameter("File already exists")
+        return file
+
+    @app.command()
+    def main(
+        output: Annotated[
+            typer.FileTextWrite,
+            typer.Option(
+                prompt=True,
+                atomic=True,
+                lazy=lazy,
+                confirmation_prompt=reject == "confirmation",
+                callback=prevent_overwrite if reject == "callback" else None,
+            ),
+            AfterValidator(check_output),
+        ],
+    ):
+        output.write("new")
+        raise typer.Exit()
+
+    if reject == "confirmation":
+        answers = f"{original}\n{target}\n{target}\n{target}\n"
+        error = "The two entered values do not match."
+    else:
+        answers = f"{original}\n{target}\n"
+        error = "File already exists"
+    result = runner.invoke(app, input=answers)
+    assert result.exit_code == 0
+    assert error in result.output
+    assert original.read_text() == "original"
+    assert target.read_text() == "new"
+    assert set(tmp_path.iterdir()) == {original, target}
+
+
+def _output_app(*, atomic: bool, lazy: bool | None = None) -> typer.Typer:
+    from pydantic import AfterValidator
+
+    app = typer.Typer()
+
+    def check_output(file):
+        assert file.writable()
+        return file
+
+    def complete_name(ctx: typer.Context):
+        return [Path(ctx.params["output"].name).stem]
+
+    @app.command()
+    def main(
+        output: Annotated[
+            typer.FileTextWrite,
+            typer.Option(atomic=atomic, lazy=lazy),
+            AfterValidator(check_output),
+        ],
+        count: int = 1,
+        name: Annotated[str, typer.Option(autocompletion=complete_name)] = "",
+    ):
+        pass  # pragma: no cover
+
+    return app
+
+
+@pytest.mark.parametrize("lazy", [False, True])
+def test_atomic_file_invalid_option(tmp_path: Path, lazy: bool) -> None:
+    app = _output_app(atomic=True, lazy=lazy)
+    target = tmp_path / "output.txt"
+    target.write_text("original", encoding="utf-8")
+
+    result = runner.invoke(app, ["--output", str(target), "--count", "invalid"])
+    assert result.exit_code == 2
+    assert "--count" in result.output
+    assert target.read_text() == "original"
+    assert list(tmp_path.iterdir()) == [target]
+
+
+def _check_file_completion(app: typer.Typer, tmp_path: Path) -> None:
+    target = tmp_path / "output.txt"
+    target.write_text("original", encoding="utf-8")
+
+    result = runner.invoke(
+        app,
+        prog_name="app",
+        env={
+            "_APP_COMPLETE": "complete_bash",
+            "COMP_WORDS": f'app --output "{target.as_posix()}" --name out',
+            "COMP_CWORD": "4",
+        },
+    )
+    assert result.exit_code == 0
+    assert result.stdout == "output\n"
+    assert target.read_text() == "original"
+    assert list(tmp_path.iterdir()) == [target]
+
+
+@pytest.mark.parametrize("atomic", [False, True])
+def test_file_validator_completion(tmp_path: Path, atomic: bool) -> None:
+    _check_file_completion(_output_app(atomic=atomic), tmp_path)
+
+
+@pytest.mark.parametrize("file_type", [typer.FileTextWrite, typer.FileBinaryWrite])
+def test_output_file_callback_completion(tmp_path: Path, file_type: type) -> None:
+    app = typer.Typer()
+
+    def remember_name(ctx: typer.Context, file):
+        assert file.writable()
+        ctx.meta["name"] = Path(file.name).stem
+        return file
+
+    def complete_name(ctx: typer.Context):
+        assert ctx.params["output"].writable()
+        return [ctx.meta["name"]]
+
+    @app.command()
+    def main(
+        output: Annotated[file_type, typer.Option(callback=remember_name)],
+        name: Annotated[str, typer.Option(autocompletion=complete_name)],
+    ):
+        pass  # pragma: no cover
+
+    _check_file_completion(app, tmp_path)
+
+
+def test_file_parser_completion(tmp_path: Path) -> None:
+    app = typer.Typer()
+
+    def complete_name(ctx: typer.Context):
+        return [ctx.params["output"]]
+
+    @app.command()
+    def main(
+        output: Annotated[
+            typer.FileText,
+            typer.Option(
+                parser=lambda path: open(path, "w"),
+                callback=lambda file: Path(file.name).stem,
+            ),
+        ],
+        name: Annotated[str, typer.Option(autocompletion=complete_name)],
+    ):
+        pass  # pragma: no cover
+
+    _check_file_completion(app, tmp_path)
+
+
+@pytest.mark.parametrize("lazy", [False, True])
+def test_atomic_file_exit(tmp_path: Path, lazy: bool) -> None:
+    app = typer.Typer()
+    target = tmp_path / "output.txt"
+
+    @app.command()
+    def main(
+        output: Annotated[typer.FileTextWrite, typer.Option(atomic=True, lazy=lazy)],
+    ):
+        with output:
+            output.write("saved")
+            raise typer.Exit()
+
+    result = runner.invoke(app, ["--output", str(target)])
+    assert result.exit_code == 0
+    assert target.read_text() == "saved"
+
+
 def test_coercion_tuple_files(tmp_path: Path) -> None:
     first = tmp_path / "first.txt"
     second = tmp_path / "second.txt"
@@ -125,16 +389,16 @@ def test_coercion_tuple_file_and_int(tmp_path: Path) -> None:
     seen: dict[str, object] = {}
 
     @app.command()
-    def main(files: tuple[PositiveInt, typer.FileText]):
-        seen["count"] = files[0]
-        seen["text"] = files[1].read()
+    def main(files: tuple[typer.FileText, PositiveInt]):
+        seen["text"] = files[0].read()
+        seen["count"] = files[1]
 
-    result = runner.invoke(app, ["42", str(some_file)])
+    result = runner.invoke(app, [str(some_file), "42"])
     assert result.exit_code == 0, result.output
     assert seen["count"] == 42
     assert seen["text"] == "content\n"
 
-    result = runner.invoke(app, ["0", str(some_file)])
+    result = runner.invoke(app, [str(tmp_path / "missing.txt"), "0"])
     assert result.exit_code == 2
     assert "Input should be greater than 0" in result.output
 
