@@ -85,6 +85,58 @@ def test_annotated_decimal_before_validator():
     assert result.exit_code == 0
 
 
+@pytest.mark.parametrize(
+    ("cli_value", "expected"),
+    [
+        ("0.0", "0.1"),
+        ("0.1", "0.1"),
+        ("0.10", "0.10"),
+        ("0.2", "0.2"),
+        ("0.3", "0.3"),
+        ("0.5", "0.3"),
+    ],
+)
+def test_decimal_clamp_float_bounds(cli_value, expected):
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        price: Annotated[Decimal, typer.Option(min=0.1, max=0.3, clamp=True)],
+    ):
+        assert isinstance(price, Decimal)
+        assert str(price) == expected
+
+    result = runner.invoke(app, ["--price", cli_value])
+    assert result.exit_code == 0, result.output
+
+
+def test_annotated_decimal_clamp_float_bounds_with_decimal_places():
+    from pydantic import Field
+
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        price: Annotated[
+            Decimal,
+            Field(decimal_places=1),
+            typer.Option(min=0.1, max=0.3, clamp=True),
+        ],
+    ):
+        assert isinstance(price, Decimal)
+        print(price)
+
+    for cli_value, expected in [
+        ("0.0", "0.1"),
+        ("0.1", "0.1"),
+        ("0.3", "0.3"),
+        ("0.5", "0.3"),
+    ]:
+        result = runner.invoke(app, ["--price", cli_value])
+        assert result.exit_code == 0, result.output
+        assert result.stdout == f"{expected}\n"
+
+
 def test_annotated_bool_flag():
     from pydantic import AfterValidator
 

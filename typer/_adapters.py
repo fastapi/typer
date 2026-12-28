@@ -239,16 +239,26 @@ def _parse_cli_bool(value: Any) -> Any:
 
 
 # NUMBER #
+def _clamp_bound(number_class: type[Any], bound: float | None) -> Any:
+    if bound is None:
+        return None
+    if issubclass(number_class, Decimal):
+        return number_class(str(bound))
+    return number_class(bound)
+
+
 def _build_number_adapter(
     number_class: type[Any], *, min: float | None, max: float | None, clamp: bool | None
 ) -> TypeAdapter[Any]:
     if clamp:
+        min_bound = _clamp_bound(number_class, min)
+        max_bound = _clamp_bound(number_class, max)
 
         def clamp_number(value: Any) -> Any:
-            if min is not None and value < min:
-                return number_class(min)
-            if max is not None and value > max:
-                return number_class(max)
+            if min_bound is not None and value < min_bound:
+                return min_bound
+            if max_bound is not None and value > max_bound:
+                return max_bound
             return value
 
         # Use AfterValidator so it runs after coercion
