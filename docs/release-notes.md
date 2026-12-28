@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.30.3 (2026-12-28)
+
 ### Fixes
 
 * 🐛 Fix ignored parsers and Pydantic validators for file parameters. PR [#2078](https://github.com/fastapi/typer/pull/2078) by [@tiangolo](https://github.com/tiangolo).
