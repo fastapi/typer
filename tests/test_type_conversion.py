@@ -308,17 +308,43 @@ def test_custom_parse_value_error():
     assert "invalid literal for int()" in result.output
 
 
-def test_custom_parser_hex():
+def test_custom_parser_range():
     app = typer.Typer()
 
-    @app.command()
-    def custom_parser_hex(
-        hex_value: int = typer.Argument(None, parser=lambda x: int(x, 0)),
-    ):
-        assert hex_value == 0x56
+    class Port(int):
+        pass
 
-    result = runner.invoke(app, ["0x56"])
+    @app.command()
+    def main(port: Annotated[Port, typer.Option(parser=Port, min=1)]):
+        assert isinstance(port, Port)
+        assert port == 1
+
+    result = runner.invoke(app, ["--port", "1"])
     assert result.exit_code == 0
+
+    result = runner.invoke(app, ["--port", "0"])
+    assert result.exit_code == 2
+    assert "greater than or equal to 1" in result.output
+
+
+@pytest.mark.parametrize("clamp", [False, True])
+def test_optional_custom_parser_range(clamp):
+    app = typer.Typer()
+
+    def parse_workers(value: str) -> int | None:
+        return None if value == "auto" else int(value)
+
+    @app.command()
+    def main(
+        workers: Annotated[
+            int | None, typer.Option(parser=parse_workers, min=1, clamp=clamp)
+        ] = None,
+    ):
+        print(workers)
+
+    result = runner.invoke(app, ["--workers", "auto"])
+    assert result.exit_code == 0
+    assert result.stdout == "None\n"
 
 
 @pytest.mark.parametrize(
