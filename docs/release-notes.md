@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Fixes
+
+* 🐛 Fix numeric range validation and clamping with custom parsers. PR [#2083](https://github.com/fastapi/typer/pull/2083) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.31.0 (2026-12-29)
 
 ### Features
