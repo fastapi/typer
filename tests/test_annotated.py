@@ -44,6 +44,13 @@ def test_annotated_constraints(number_type):
         (typer.Argument(), "1.23", "1.23"),
         (typer.Argument(max=10, clamp=True), "11.234", "10"),
         (typer.Argument(parser=lambda s: Decimal(s.lstrip("$"))), "$2.50", "2.50"),
+        (
+            typer.Argument(
+                parser=lambda s: Decimal(s.lstrip("$")), max=10.1, clamp=True
+            ),
+            "$11.234",
+            "10.1",
+        ),
     ],
 )
 def test_annotated_decimal_constraints(argument, cli_value, expected):
@@ -59,7 +66,11 @@ def test_annotated_decimal_constraints(argument, cli_value, expected):
     result = runner.invoke(app, [cli_value])
     assert result.exit_code == 0
 
-    for value, error in [("0", "greater than 0"), ("1.234", "2 decimal places")]:
+    for value, error in [
+        ("0", "greater than 0"),
+        ("1.234", "2 decimal places"),
+        ("NaN", "finite number"),
+    ]:
         result = runner.invoke(app, [value])
         assert result.exit_code == 2
         assert error in result.output

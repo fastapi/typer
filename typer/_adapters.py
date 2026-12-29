@@ -162,7 +162,12 @@ def build_leaf_adapter(
         def parse(value: Any) -> Any:
             return parser(value)
 
-        return TypeAdapter(Annotated[Any, BeforeValidator(parse)])
+        parsed_type: Any = Any
+        if is_number_type(annotation) and (
+            parameter_info.min is not None or parameter_info.max is not None
+        ):
+            parsed_type = _number_type(annotation, parameter_info) | None
+        return TypeAdapter(Annotated[parsed_type, BeforeValidator(parse)])
 
     if lenient_issubclass(annotation, Enum):
         case_sensitive = parameter_info.case_sensitive
@@ -182,12 +187,7 @@ def build_leaf_adapter(
         return _build_datetime_adapter(parameter_info.formats)
 
     if is_number_type(annotation):
-        return _build_number_adapter(
-            annotation,
-            min=parameter_info.min,
-            max=parameter_info.max,
-            clamp=parameter_info.clamp,
-        )
+        return TypeAdapter(_number_type(annotation, parameter_info))
 
     if annotation is bool:
         return TypeAdapter(Annotated[bool, BeforeValidator(_parse_cli_bool)])
@@ -253,10 +253,19 @@ def _parse_cli_bool(value: Any) -> Any:
 
 
 # NUMBER #
-def _build_number_adapter(
-    number_class: type[Any], *, min: float | None, max: float | None, clamp: bool | None
-) -> TypeAdapter[Any]:
-    if clamp:
+def _number_type(number_class: type[Any], parameter_info: ParameterInfo) -> Any:
+    def bound(value: float | None) -> float | Decimal | None:
+        if number_class is Decimal and isinstance(value, float):
+            return Decimal(str(value))
+        return value
+
+    value_type: Any = number_class
+    # Preserve the parser's result. Decimal needs a finite check before comparisons.
+    if parameter_info.parser is not None and number_class is not Decimal:
+        value_type = Any
+    min = bound(parameter_info.min)
+    max = bound(parameter_info.max)
+    if parameter_info.clamp:
 
         def clamp_number(value: Any) -> Any:
             if min is not None and value < min:
@@ -265,19 +274,10 @@ def _build_number_adapter(
                 return number_class(max)
             return value
 
-        # Use AfterValidator so it runs after coercion
-        clamped_type: Any = Annotated[number_class, AfterValidator(clamp_number)]  # ty: ignore[invalid-type-form]
-        return TypeAdapter(clamped_type)
-    else:
-        field_kwargs: dict[str, Any] = {}
-        if min is not None:
-            field_kwargs["ge"] = min
-        if max is not None:
-            field_kwargs["le"] = max
-        if field_kwargs:
-            constrained_type: Any = Annotated[number_class, Field(**field_kwargs)]  # ty: ignore[invalid-type-form]
-            return TypeAdapter(constrained_type)
-        return TypeAdapter(number_class)
+        value_type = Annotated[value_type, AfterValidator(clamp_number)]
+    elif min is not None or max is not None:
+        value_type = Annotated[value_type, Field(ge=min, le=max)]
+    return value_type
 
 
 def _build_decimal_adapter(
