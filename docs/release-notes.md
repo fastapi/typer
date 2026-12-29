@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Features
+
+* ✨ Support `set`, `frozenset`, and variable-length tuples. PR [#2081](https://github.com/fastapi/typer/pull/2081) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.30.3 (2026-12-28)
 
 ### Fixes
