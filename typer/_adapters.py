@@ -1,6 +1,6 @@
 import os
 import sys
-from collections.abc import Generator, Sequence
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from decimal import Decimal
@@ -148,6 +148,16 @@ def build_leaf_adapter(
     if is_file_annotation(annotation):
         return _build_file_adapter(annotation, parameter_info)
 
+    has_range = parameter_info.min is not None or parameter_info.max is not None
+    if is_number_type(annotation) and (parameter_info.parser is None or has_range):
+        return _build_number_adapter(
+            annotation,
+            min=parameter_info.min,
+            max=parameter_info.max,
+            clamp=parameter_info.clamp,
+            parser=parameter_info.parser,
+        )
+
     if parameter_info.parser is not None:
         parser = parameter_info.parser
 
@@ -173,14 +183,6 @@ def build_leaf_adapter(
 
     if annotation is datetime:
         return _build_datetime_adapter(parameter_info.formats)
-
-    if is_number_type(annotation):
-        return _build_number_adapter(
-            annotation,
-            min=parameter_info.min,
-            max=parameter_info.max,
-            clamp=parameter_info.clamp,
-        )
 
     if annotation is bool:
         return TypeAdapter(Annotated[bool, BeforeValidator(_parse_cli_bool)])
@@ -247,8 +249,21 @@ def _parse_cli_bool(value: Any) -> Any:
 
 # NUMBER #
 def _build_number_adapter(
-    number_class: type[Any], *, min: float | None, max: float | None, clamp: bool | None
+    number_class: type[Any],
+    *,
+    min: float | None,
+    max: float | None,
+    clamp: bool | None,
+    parser: Callable[[str], Any] | None = None,
 ) -> TypeAdapter[Any]:
+    validators: list[Any] = []
+    if parser is not None:
+
+        def parse(value: Any) -> Any:
+            return parser(value)
+
+        validators.append(BeforeValidator(parse))
+
     if clamp:
 
         def clamp_number(value: Any) -> Any:
@@ -259,7 +274,11 @@ def _build_number_adapter(
             return value
 
         # Use AfterValidator so it runs after coercion
-        clamped_type: Any = Annotated[number_class, AfterValidator(clamp_number)]  # ty: ignore[invalid-type-form]
+        clamped_type: Any = Annotated[
+            number_class,  # ty: ignore[invalid-type-form]
+            *validators,
+            AfterValidator(clamp_number),
+        ]
         return TypeAdapter(clamped_type)
     else:
         field_kwargs: dict[str, Any] = {}
@@ -268,8 +287,15 @@ def _build_number_adapter(
         if max is not None:
             field_kwargs["le"] = max
         if field_kwargs:
-            constrained_type: Any = Annotated[number_class, Field(**field_kwargs)]  # ty: ignore[invalid-type-form]
+            constrained_type: Any = Annotated[
+                number_class,  # ty: ignore[invalid-type-form]
+                *validators,
+                Field(**field_kwargs),
+            ]
             return TypeAdapter(constrained_type)
+        if validators:
+            parsed_type: Any = Annotated[number_class, *validators]  # ty: ignore[invalid-type-form]
+            return TypeAdapter(parsed_type)
         return TypeAdapter(number_class)
 
 

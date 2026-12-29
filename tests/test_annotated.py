@@ -229,3 +229,213 @@ def test_annotated_option_invalid():
 
     with pytest.raises(ValueError, match="Invalid start character for option"):
         runner.invoke(app, ["--help"], catch_exceptions=False)
+
+
+def test_parser_int_range_and_clamp():
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        bounded: Annotated[
+            int, typer.Option(parser=lambda s: int(s, 0), min=10, max=100)
+        ] = "0x20",
+        clamped: Annotated[
+            int, typer.Option(parser=lambda s: int(s, 0), min=10, max=100, clamp=True)
+        ] = "0xff",
+    ):
+        print(f"{bounded},{clamped}")
+
+    result = runner.invoke(app)
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "32,100\n"
+
+    result = runner.invoke(app, ["--bounded", "0x2a", "--clamped", "0x05"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "42,10\n"
+
+    for bad_val in ["0x05", "0xff"]:
+        result = runner.invoke(app, ["--bounded", bad_val])
+        assert result.exit_code == 2
+
+
+def test_parser_float_range_and_clamp():
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        bounded: Annotated[
+            float, typer.Option(parser=lambda s: float(s.rstrip("%")), min=0.0, max=1.0)
+        ] = "0.5%",
+        clamped: Annotated[
+            float,
+            typer.Option(
+                parser=lambda s: float(s.rstrip("%")), min=0.0, max=1.0, clamp=True
+            ),
+        ] = "0.5%",
+    ):
+        print(f"{bounded},{clamped}")
+
+    result = runner.invoke(app, ["--bounded", "0.25%", "--clamped", "2.5%"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "0.25,1.0\n"
+
+    result = runner.invoke(app, ["--clamped", "-0.5%"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "0.5,0.0\n"
+
+    result = runner.invoke(app, ["--bounded", "2.5%"])
+    assert result.exit_code == 2
+
+
+def test_parser_decimal_range_clamp_and_field_constraints():
+    from pydantic import Field
+
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        price: Annotated[
+            Decimal,
+            Field(gt=0, decimal_places=2),
+            typer.Option(parser=lambda s: Decimal(s.lstrip("$")), min=1, max=10),
+        ] = "$2.50",
+        clamped_price: Annotated[
+            Decimal,
+            Field(gt=0, decimal_places=2),
+            typer.Option(
+                parser=lambda s: Decimal(s.lstrip("$")), min=1, max=10, clamp=True
+            ),
+        ] = "$2.50",
+    ):
+        assert isinstance(price, Decimal)
+        assert isinstance(clamped_price, Decimal)
+        print(f"{price},{clamped_price}")
+
+    result = runner.invoke(app)
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "2.50,2.50\n"
+
+    result = runner.invoke(app, ["--price", "$2.50", "--clamped-price", "$25.00"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "2.50,10\n"
+
+    result = runner.invoke(app, ["--clamped-price", "$0.50"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "2.50,1\n"
+
+    for bad_val in ["$0.50", "$25.00", "$2.505"]:
+        result = runner.invoke(app, ["--price", bad_val])
+        assert result.exit_code == 2
+
+
+def test_parser_decimal_clamp_preserves_all_field_constraints():
+    from pydantic import Field
+
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        gt_and_places: Annotated[
+            Decimal,
+            Field(gt=0, decimal_places=1, max_digits=4),
+            typer.Option(
+                parser=lambda s: Decimal(s.lstrip("$")), min=-10, max=100, clamp=True
+            ),
+        ],
+        digits_only: Annotated[
+            Decimal,
+            Field(max_digits=3),
+            typer.Option(
+                parser=lambda s: Decimal(s.lstrip("$")), min=1, max=100, clamp=True
+            ),
+        ] = "$1.0",
+        ge_lt_le: Annotated[
+            Decimal,
+            Field(ge=2, lt=10, le=8),
+            typer.Option(
+                parser=lambda s: Decimal(s.lstrip("$")), min=1, max=10, clamp=True
+            ),
+        ] = "$2.50",
+    ):
+        print(f"{gt_and_places},{digits_only},{ge_lt_le}")
+
+    result = runner.invoke(
+        app,
+        ["--gt-and-places", "$150.00", "--digits-only", "$12.3", "--ge-lt-le", "$5.00"],
+    )
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "100,12.3,5.00\n"
+
+    # Clamps to -10, then fails Field(gt=0)
+    assert runner.invoke(app, ["--gt-and-places", "$-20.00"]).exit_code == 2
+    # In range [-10, 100], fails Field(decimal_places=1)
+    assert runner.invoke(app, ["--gt-and-places", "$2.55"]).exit_code == 2
+    # In range [1, 100], fails Field(max_digits=3)
+    assert (
+        runner.invoke(
+            app, ["--gt-and-places", "$1.0", "--digits-only", "$12.34"]
+        ).exit_code
+        == 2
+    )
+
+    # Clamps to 1, then fails Field(ge=2)
+    assert (
+        runner.invoke(app, ["--gt-and-places", "$1.0", "--ge-lt-le", "$0.50"]).exit_code
+        == 2
+    )
+    # Clamps to 10, then fails Field(lt=10) / Field(le=8)
+    assert (
+        runner.invoke(
+            app, ["--gt-and-places", "$1.0", "--ge-lt-le", "$25.00"]
+        ).exit_code
+        == 2
+    )
+
+
+def test_parser_numeric_clamp_without_bounds():
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        value: Annotated[int, typer.Option(parser=lambda s: int(s, 0), clamp=True)],
+    ):
+        print(value)
+
+    result = runner.invoke(app, ["--value", "0x2a"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "42\n"
+
+
+@pytest.mark.parametrize("clamp", [False, True])
+def test_parser_invalid_output_with_range(clamp):
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        value: Annotated[
+            int, typer.Argument(parser=lambda s: s, min=1, max=10, clamp=clamp)
+        ],
+    ):
+        print(value)  # pragma: no cover
+
+    result = runner.invoke(app, ["not-a-number"])
+    assert result.exit_code == 2
+
+
+def test_parser_custom_non_numeric_class():
+    class CustomBox:
+        def __init__(self, value: str) -> None:
+            self.value = value
+
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(
+        box: Annotated[CustomBox, typer.Option(parser=CustomBox)] = "init",
+    ):
+        assert isinstance(box, CustomBox)
+        print(box.value)
+
+    result = runner.invoke(app, ["--box", "hello"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "hello\n"
