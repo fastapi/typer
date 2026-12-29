@@ -18,6 +18,7 @@ from typing import (
 
 from ._compat import (
     WIN,
+    _AtomicFile,
     _default_text_stderr,
     _default_text_stdout,
     _find_binary_writer,
@@ -168,9 +169,11 @@ class LazyFile:
         self._f = rv
         return rv
 
-    def close(self) -> None:
+    def close(self, *, delete: bool = False) -> None:
         """Closes the underlying file, no matter what."""
-        if self._f is not None:
+        if isinstance(self._f, _AtomicFile):
+            self._f.close(delete=delete)
+        elif self._f is not None:
             self._f.close()
 
     def close_intelligently(self) -> None:

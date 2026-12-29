@@ -104,8 +104,17 @@ class _TyperParameter(_click.core.Parameter):
         return self._runtime_param
 
     def process_value(self, ctx: _click.Context, value: Any) -> Any:
-        # Skip coercion for bool flags that already yield bools
-        if not (self.type_descriptor.annotation is bool and isinstance(value, bool)):
+        # A prompt retry discards only the previous attempt for this parameter.
+        if self in ctx._parameter_files:
+            ctx._parameter_files[self].close()
+        if ctx.resilient_parsing and self.type_descriptor.is_file:
+            runtime = build_runtime_param(self.type_descriptor.for_file_completion())
+            value = runtime.coerce(value, param=self, ctx=ctx)
+        # Only plain bool flags can skip validation.
+        elif not (
+            self.type_descriptor.validation_annotation is bool
+            and isinstance(value, bool)
+        ):
             value = self.get_runtime_param().coerce(value, param=self, ctx=ctx)
         if self.required and self.value_is_missing(value):
             raise _click.exceptions.MissingParameter(ctx=ctx, param=self)
@@ -116,7 +125,7 @@ class _TyperParameter(_click.core.Parameter):
     def value_is_missing(self, value: Any) -> bool:
         if value is None:
             return True
-        if (self.nargs != 1 or self.multiple) and value in ((), []):
+        if (self.nargs != 1 or self.multiple) and not value:
             return True
         return False
 
@@ -175,26 +184,37 @@ class _TyperParameter(_click.core.Parameter):
     def get_error_hint(self) -> str:
         return f"'{self.display_name_raw}'"
 
+    def _choice_label(self, choices: tuple[Any, ...], ctx: _click.Context) -> str:
+        if not self.show_choices:
+            type_names = [self._bare_type(type(c)) for c in choices]
+            return "|".join(dict.fromkeys(type_names))
+        return "|".join(
+            normalize_choice_value(c, self.type_descriptor.case_sensitive, ctx)
+            for c in choices
+        )
+
     def display_type(self, ctx: _click.Context) -> str:
         """Formatted type string for help, e.g. ``<int>``"""
         desc = self.type_descriptor
-        if desc.is_choice:
-            if not self.show_choices:
-                type_names = [self._bare_type(type(c)) for c in desc.choices or ()]
-                label = "|".join([*dict.fromkeys(type_names)])
-            else:
-                normalized_mapping = {
-                    c: normalize_choice_value(c, desc.case_sensitive, ctx)
-                    for c in desc.choices or ()
-                }
-                label = "|".join(normalized_mapping.values())
-            if desc.is_list:
-                label = f"list[{label}]"
-        elif desc.is_list:
-            label = self.bare_type()
+        choices = desc.choices
+        if desc.is_variadic:
+            item = (
+                self._choice_label(choices, ctx)
+                if choices is not None
+                else self._bare_type(desc.item_type)
+            )
+            if desc.is_tuple:
+                item = f"{item}, ..."
+            label = f"{get_origin(desc.annotation).__name__}[{item}]"
+        elif choices is not None:
+            label = self._choice_label(choices, ctx)
         elif desc.is_tuple:
-            labels = [self._bare_type(arg) for arg in get_args(desc.annotation)]
-            label = ",".join(labels)
+            label = ",".join(
+                self._choice_label(get_args(arg), ctx)
+                if get_origin(arg) is Literal
+                else self._bare_type(arg)
+                for arg in get_args(desc.annotation)
+            )
         elif desc.is_datetime:
             formats = desc.parameter_info.formats
             if formats is not None:
@@ -217,16 +237,7 @@ class _TyperParameter(_click.core.Parameter):
         return self._bare_type(annotation)
 
     def _bare_type(self, annotation: type) -> str:
-        display_type = str(annotation)
-        origin = get_origin(annotation)
-        if origin is list:
-            args = get_args(annotation)
-            assert len(args) == 1
-            element_label = self._bare_type(args[0])
-            display_type = f"list[{element_label}]"
-        elif isinstance(annotation, type):
-            display_type = annotation.__name__
-        return display_type
+        return annotation.__name__ if isinstance(annotation, type) else str(annotation)
 
 
 def _get_default_string(
@@ -240,7 +251,7 @@ def _get_default_string(
     # rich_utils avoiding RegEx hacks
     if show_default_is_str:
         default_string = f"({obj.show_default})"
-    elif isinstance(default_value, (list, tuple)):
+    elif isinstance(default_value, (list, tuple, set, frozenset)):
         parts = [
             _get_default_string(
                 obj, ctx=ctx, show_default_is_str=show_default_is_str, default_value=d
@@ -250,6 +261,8 @@ def _get_default_string(
         if all(not part for part in parts):
             default_string = ""
         else:
+            if isinstance(default_value, (set, frozenset)):
+                parts.sort()
             default_string = ", ".join(parts)
     elif isinstance(default_value, Enum):
         default_string = str(default_value.value)
@@ -783,7 +796,7 @@ class TyperOption(_TyperParameter):
             # Refs: https://github.com/pallets/click/pull/3030#discussion_r2289180249
             if default is not None:
                 default = bool(default)
-            return _click.termui.confirm(self.prompt, default)
+            return self.process_value(ctx, _click.termui.confirm(self.prompt, default))
 
         # If show_default is set to True/False, provide this to `prompt` as well. For
         # non-bool values of `show_default`, we use `prompt`'s default behavior
@@ -843,8 +856,9 @@ class TyperOption(_TyperParameter):
             and (self.required or self.prompt_required)
             and not ctx.resilient_parsing
         ):
-            value = self.prompt_for_value(ctx)
             source = _click.core.ParameterSource.PROMPT
+            ctx.set_parameter_source(self.name, source)
+            value = self.prompt_for_value(ctx)
 
         return value, source
 

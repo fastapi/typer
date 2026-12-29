@@ -7,6 +7,8 @@ description: Typer best practices and conventions. Use when working with Typer C
 
 Official Typer skill to write code with best practices, keeping up to date with new versions and features.
 
+When upgrading an existing CLI, use the [upgrade guide](references/upgrading.md) to preserve its arguments, options and validation behavior.
+
 ## Installing typer
 
 In a virtual environment, `pip install typer` (with pip) or `uv pip install typer` (with uv). For your library/project, add `typer` to the dependencies in `pyproject.toml`.
@@ -127,7 +129,7 @@ def main(name: str = typer.Argument(default=...)):
 
 CLI options are declared in a similar fashion as arguments, but will be called on the CLI with a single dash (single letter) or 2 dashes (full name).
 
-The CLI option name is automatically generated from the variable name, so `user_name` becomes `--user-name` automatically:
+Let Typer infer the option name from the parameter name. For example, `user_name` becomes `--user-name`.
 
 ```python
 from typing import Annotated
@@ -174,9 +176,9 @@ python main.py -n "Rick"
 python main.py --name "Morty"
 ```
 
-### CLI options with multiple values
+### Repeated CLI options
 
-By declaring a CLI option as a list, it can receive multiple values:
+To accept `--user` multiple times, declare `user` as a `list[str]`.
 
 ```python
 from typing import Annotated
@@ -204,6 +206,10 @@ This can be executed like so:
 ```bash
 python main.py --user Rick --user Morty --user Summer
 ```
+
+Use `list[str]` or `tuple[str, ...]` to keep the order and duplicates. Use `set[str]` for unique values or `frozenset[str]` for an immutable set. These types also work for positional arguments.
+
+With `tuple[str, str]`, you pass two values each time you use the option, as in `--user Rick Morty`.
 
 ## Rich
 
@@ -285,8 +291,4 @@ if __name__ == "__main__":
 
 ## Click
 
-Originally, Typer was built on Click. However, since version 0.26.0, Typer has vendored Click. As such, Click extensions should not be used anymore.
-
-Other settings of `Option` and `Argument` that came from Click but shouldn't be used in Typer anymore, include: `expose_value`, `shell_complete`, `show_choices`, `errors`, `prompt_required`, `is_flag`, `flag_value` and `allow_from_autoenv`.
-
-Code bases using these should be refactored to use pure Typer functionality.
+Typer bundles its own copy of Click. Use documented Typer features for validation, completion and command groups. Avoid Click extensions and parameters kept only for Click compatibility.

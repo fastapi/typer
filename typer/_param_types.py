@@ -1,14 +1,17 @@
 import os
 import stat
+import sys
 from collections.abc import Sequence
+from contextlib import ExitStack
 from datetime import datetime
 from enum import Enum
+from io import IOBase
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any, TypeAlias, cast
 from uuid import UUID
 
 from ._click import Context
-from ._click._compat import open_stream
+from ._click._compat import _AtomicFile, open_stream
 from ._click.exceptions import BadParameter
 from ._click.utils import (
     LazyFile,
@@ -18,6 +21,8 @@ from ._click.utils import (
 )
 from ._display import get_error_msg
 from ._typing import (
+    Annotated,
+    Literal,
     get_args,
     get_origin,
     is_literal_type,
@@ -46,17 +51,18 @@ def lenient_issubclass(cls: Any, class_or_tuple: AnyType | tuple[AnyType, ...]) 
     return isinstance(cls, type) and issubclass(cls, class_or_tuple)
 
 
-def validate_annotation_structure(annotation: Any) -> None:
-    """Raise on invalid nested CLI annotations (developer errors)."""
+def is_variadic(annotation: Any) -> bool:
+    """Whether a parameter accepts any number of values of the same type."""
     origin = get_origin(annotation)
-    if origin is list:
+    if origin is tuple:
         args = get_args(annotation)
-        if len(args) != 1:
-            raise ValueError(f"Expected one list item type, got: {args!r}")
-        validate_annotation_structure(args[0])
-    elif origin is tuple:
-        for item_type in get_args(annotation):
-            validate_annotation_structure(item_type)
+        return len(args) == 2 and args[1] is ...
+    if origin not in (list, set, frozenset):
+        return False
+    args = get_args(annotation)
+    if len(args) != 1:
+        raise ValueError(f"Expected one {origin.__name__} item type, got: {args!r}")
+    return True
 
 
 def infer_annotation_from_default(default: Any | None) -> ParameterAnnotation:
@@ -88,37 +94,35 @@ def parse_param_annotation(
     param: ParamMeta, default: Any | None
 ) -> ParameterAnnotation:
     """Parse the annotation for a callback parameter."""
-    if param.annotation is not param.empty:
-        main_type = param.annotation
-        origin = get_origin(main_type)
+    if param.annotation is param.empty:
+        return infer_annotation_from_default(default)
+    annotation = param.annotation
+    if is_union(get_origin(annotation)):
+        types = [t for t in get_args(annotation) if t is not NoneType]
+        assert len(types) == 1, "Typer currently doesn't support Union types"
+        annotation = types[0]
+    if param.metadata:
+        return Annotated[annotation, *param.metadata]
+    return annotation
 
-        if origin is not None:
-            if is_union(origin):
-                types = []
-                for type_ in get_args(main_type):
-                    if type_ is NoneType:
-                        continue
-                    types.append(type_)
-                assert len(types) == 1, "Typer currently doesn't support Union types"
-                main_type = types[0]
-                origin = get_origin(main_type)
 
-            if lenient_issubclass(origin, list):
-                element_type = get_args(main_type)[0]
-                assert not get_origin(element_type), (
-                    "List types with complex sub-types are not currently supported"
-                )
-                return main_type
-            if lenient_issubclass(origin, tuple):
-                type_args = get_args(main_type)
-                for type_ in type_args:
-                    assert not get_origin(type_), (
-                        "Tuple types with complex sub-types are not currently supported"
-                    )
-                return main_type
-            return main_type
-        return main_type
-    return infer_annotation_from_default(default)
+def unwrap_annotated(annotation: Any) -> Any:
+    if get_origin(annotation) is Annotated:
+        return get_args(annotation)[0]
+    return annotation
+
+
+def cli_type(annotation: Any) -> Any:
+    """Get the type used for CLI parsing and help, without validation metadata."""
+    annotation = unwrap_annotated(annotation)
+    origin = get_origin(annotation)
+    if origin is tuple or is_variadic(annotation):
+        args = tuple(unwrap_annotated(arg) for arg in get_args(annotation))
+        assert all(get_origin(arg) in (None, Literal) for arg in args), (
+            f"{origin.__name__.title()} types with complex sub-types are not currently supported"
+        )
+        return origin[args]
+    return annotation
 
 
 # ENUM #
@@ -142,16 +146,16 @@ def coerce_cli_choice(
     case_sensitive: bool,
     ctx: Context | None = None,
 ) -> Any:
-    if any(isinstance(choice, Enum) and value is choice for choice in choices):
+    if isinstance(value, Enum) and any(value is choice for choice in choices):
         return value
-    normalized_mapping = {
-        c: normalize_choice_value(c, case_sensitive, ctx) for c in choices
-    }
     normed_value = normalize_choice_value(value, case_sensitive, ctx)
-    for original, normalized in normalized_mapping.items():
+    normalized_choices = []
+    for choice in choices:
+        normalized = normalize_choice_value(choice, case_sensitive, ctx)
         if normalized == normed_value:
-            return original
-    choices_str = ", ".join(map(repr, normalized_mapping.values()))
+            return choice
+        normalized_choices.append(normalized)
+    choices_str = ", ".join(map(repr, normalized_choices))
     raise ValueError(f"{value!r} is not one of {choices_str}.")
 
 
@@ -284,25 +288,7 @@ CLI_FILE_TYPES = (FileTextWrite, FileText, FileBinaryRead, FileBinaryWrite)
 
 
 def is_file_annotation(annotation: Any) -> bool:
-    return lenient_issubclass(annotation, CLI_FILE_TYPES)
-
-
-def file_coercion_annotation(annotation: Any) -> Any | None:
-    """Return the file marker type when this parameter opens files."""
-    origin = get_origin(annotation)
-    if origin is list:
-        args = get_args(annotation)
-        if args and all(is_file_annotation(arg) for arg in args):
-            return args[0]
-        return None
-    if origin is tuple:
-        args = get_args(annotation)
-        if args and any(is_file_annotation(arg) for arg in args):
-            return args
-        return None
-    if is_file_annotation(annotation):
-        return annotation
-    return None
+    return lenient_issubclass(unwrap_annotated(annotation), CLI_FILE_TYPES)
 
 
 def resolve_file_mode(parameter_info: ParameterInfo, annotation: Any) -> str:
@@ -333,15 +319,40 @@ def _open_cli_file(
     try:
         lazy = parameter_info.lazy
         if lazy is None:
-            if os.fspath(path) == "-":
-                lazy = False
-            elif "w" in mode:
-                lazy = True
-            else:
-                lazy = False
+            lazy = os.fspath(path) != "-" and "w" in mode
 
-        if lazy:
-            lf = LazyFile(
+        f: LazyFile | IO[Any]
+        if ctx is not None and ctx.resilient_parsing and any(m in mode for m in "wax+"):
+            # Keep the requested name and mode for callbacks without opening the
+            # actual output file during shell completion.
+            f = open(
+                path,
+                mode,
+                encoding=None if "b" in mode else parameter_info.encoding,
+                errors=None if "b" in mode else parameter_info.errors,
+                opener=lambda _path, _flags: os.open(os.devnull, os.O_RDWR),
+            )
+            should_close = True
+        elif parameter_info.parser is not None:
+            parsed = parameter_info.parser(os.fspath(path))
+            if not isinstance(parsed, IOBase) or any(
+                parsed is stream or parsed is getattr(stream, "buffer", None)
+                for stream in (sys.stdin, sys.stdout, sys.stderr)
+            ):
+                return cast("IO[Any]", parsed)
+            f = cast("IO[Any]", parsed)
+            should_close = True
+        elif lazy:
+            f = LazyFile(
+                path,
+                mode,
+                parameter_info.encoding,
+                parameter_info.errors,
+                atomic=parameter_info.atomic,
+            )
+            should_close = f.should_close
+        else:
+            f, should_close = open_stream(
                 path,
                 mode,
                 parameter_info.encoding,
@@ -349,26 +360,18 @@ def _open_cli_file(
                 atomic=parameter_info.atomic,
             )
 
-            if ctx is not None:
-                ctx.call_on_close(lf.close_intelligently)
-
-            return cast("IO[Any]", lf)
-
-        f, should_close = open_stream(
-            path,
-            mode,
-            parameter_info.encoding,
-            parameter_info.errors,
-            atomic=parameter_info.atomic,
-        )
-
-        if ctx is not None:
-            if should_close:
-                ctx.call_on_close(safecall(f.close))
+        if ctx is not None and param is not None:
+            files = ctx._parameter_files.get(param)
+            if files is None:
+                files = ctx._parameter_files[param] = ExitStack()
+                ctx.call_on_close(files.close)
+            if isinstance(f, (LazyFile, _AtomicFile)):
+                if should_close:
+                    files.callback(lambda: f.close(delete=not ctx._command_invoked))
             else:
-                ctx.call_on_close(safecall(f.flush))
+                files.callback(safecall(f.close if should_close else f.flush))
 
-        return f
+        return cast("IO[Any]", f)
     except OSError as exc:
         filename = _escape_control_characters(format_filename(path))
         raise BadParameter(

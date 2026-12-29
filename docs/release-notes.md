@@ -2,8 +2,72 @@
 
 ## Latest Changes
 
+## 0.31.0 (2026-12-29)
+
+### Features
+
+* ✨ Support `set`, `frozenset`, and variable-length tuples. PR [#2081](https://github.com/fastapi/typer/pull/2081) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.30.3 (2026-12-28)
+
+### Fixes
+
+* 🐛 Fix ignored parsers and Pydantic validators for file parameters. PR [#2078](https://github.com/fastapi/typer/pull/2078) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.30.2 (2026-12-28)
+
+### Fixes
+
+* 🐛 Fix ignored Pydantic constraints on `Decimal` parameters. PR [#2074](https://github.com/fastapi/typer/pull/2074) by [@tiangolo](https://github.com/tiangolo).
+
 ### Internal
 
+* 🔒 Generate attestations for PyPI releases. PR [#2075](https://github.com/fastapi/typer/pull/2075) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.30.1 (2026-12-26)
+
+### Fixes
+
+* 🐛 Fix `Literal` choices with equal values and different types. PR [#2070](https://github.com/fastapi/typer/pull/2070) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.30.0 (2026-12-26)
+
+### Features
+
+* ✨ Support `Literal` in lists and tuples. PR [#2068](https://github.com/fastapi/typer/pull/2068) by [@tiangolo](https://github.com/tiangolo).
+
+### Docs
+
+* 📝 Document and test more CLI parameter types supported by Pydantic. PR [#2065](https://github.com/fastapi/typer/pull/2065) by [@tiangolo](https://github.com/tiangolo).
+
+### Internal
+
+* 🔨 Get rid of `pull_request_target` trigger in GH workflows. PR [#2046](https://github.com/fastapi/typer/pull/2046) by [@YuriiMotov](https://github.com/YuriiMotov).
+
+## 0.29.5 (2026-12-18)
+
+### Fixes
+
+* 🐛 Fix Pydantic validation of `Annotated` CLI parameters. PR [#2058](https://github.com/fastapi/typer/pull/2058) by [@tiangolo](https://github.com/tiangolo).
+
+### Docs
+
+* 📝 Document how to upgrade an existing CLI with the Typer skill. PR [#2057](https://github.com/fastapi/typer/pull/2057) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.29.4 (2026-12-16)
+
+### Docs
+
+* 📝 Add an upgrade guide to the Typer skill. PR [#2054](https://github.com/fastapi/typer/pull/2054) by [@tiangolo](https://github.com/tiangolo).
+
+### Internal
+
+* ⬆️ Bump ty to 1.0.0 and resolve typing issues. PR [#2045](https://github.com/fastapi/typer/pull/2045) by [@YuriiMotov](https://github.com/YuriiMotov).
+* 🔧 Publish coverage reports with Artifact Viewer. PR [#2042](https://github.com/fastapi/typer/pull/2042) by [@tiangolo](https://github.com/tiangolo).
+* ⬆ Bump the python-packages group with 14 updates. PR [#2038](https://github.com/fastapi/typer/pull/2038) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump annotated-doc from 0.0.5 to 0.0.7. PR [#2039](https://github.com/fastapi/typer/pull/2039) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump the github-actions group with 3 updates. PR [#2037](https://github.com/fastapi/typer/pull/2037) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump pre-commit hooks. PR [#2040](https://github.com/fastapi/typer/pull/2040) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🔒️ Generate GH actions workflow lockfile and bump Zizmor. PR [#2026](https://github.com/fastapi/typer/pull/2026) by [@YuriiMotov](https://github.com/YuriiMotov).
 
 ## 0.29.3 (2026-11-25)

@@ -63,3 +63,30 @@ The sum is 9.5
 ```
 
 </div>
+
+## Unique values with `set` and `frozenset`
+
+You can use a `set` to get each value only once, even if it's passed several times.
+
+A `frozenset` works the same way, and you can't add or remove items after it's created.
+
+{* docs_src/multiple_values/multiple_options/tutorial003.py hl[10:11] *}
+
+<div class="termy">
+
+```console
+$ uv run python main.py --user Rick --user Morty --user Rick
+
+Hello Morty
+Hello Rick
+
+$ uv run python main.py --user Rick --user Morty --exclude Rick
+
+Hello Morty
+```
+
+</div>
+
+Neither type keeps the order of the values. Here we use `sorted()` to greet the users in alphabetical order.
+
+You can also use a [tuple with any number of values](arguments-with-multiple-values.md#tuples-with-any-number-of-values), like `tuple[str, ...]`, to keep the order and duplicates.

@@ -2,7 +2,7 @@
 
 You can also declare a *CLI option* that takes several values of different types.
 
-You can set the number of values and types to anything you want, but it has to be a fixed number of values.
+Each time you use the option, you pass a fixed number of values. To accept any number of values of the same type, you can [repeat the option](multiple-options.md).
 
 For this, use the standard Python `tuple`:
 

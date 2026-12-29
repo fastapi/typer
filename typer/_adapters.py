@@ -3,20 +3,31 @@ import sys
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
+from decimal import Decimal
 from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, get_args, get_origin
 
-from pydantic import AfterValidator, BeforeValidator, Field, TypeAdapter, ValidationInfo
+from pydantic import (
+    AfterValidator,
+    BeforeValidator,
+    Field,
+    GetPydanticSchema,
+    TypeAdapter,
+    ValidationInfo,
+)
 from pydantic.errors import PydanticSchemaGenerationError
 
 from ._click import _compat
 from ._param_types import (
+    _open_cli_file,
     coerce_cli_choice,
     coerce_cli_path,
+    is_file_annotation,
+    is_variadic,
     lenient_issubclass,
+    resolve_file_mode,
     routes_to_path,
-    validate_annotation_structure,
 )
 from ._typing import is_literal_type, is_number_type, literal_values
 from .models import ParameterInfo
@@ -72,26 +83,53 @@ def try_build_adapter(
 
 def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter[Any]:
     """Build a Pydantic TypeAdapter for a parameter annotation and metadata.
-    Check for list/tuple and call this function recursively.
+    For collections, call this function recursively for the items.
     Otherwise, delegate to build_leaf_adapter.
     """
-    origin = get_origin(annotation)
-    if origin is list:
-        validate_annotation_structure(annotation)
-        list_type = get_args(annotation)[0]
-        adapter = build_adapter(list_type, parameter_info)
+    if get_origin(annotation) is Annotated:
+        base, *metadata = get_args(annotation)
+    else:
+        base, metadata = annotation, []
+    origin = get_origin(base)
+    if is_variadic(base):
+        adapter = build_adapter(get_args(base)[0], parameter_info)
 
-        def parse_list(value: Any, info: ValidationInfo) -> list[Any]:
-            if not isinstance(value, (list, tuple)):
+        def parse_items(value: Any, info: ValidationInfo) -> list[Any]:
+            if not isinstance(value, (list, tuple, set, frozenset)):
                 value = [value]
-            context = info.context
-            return [adapter.validate_python(item, context=context) for item in value]
+            return [
+                adapter.validate_python(item, context=info.context) for item in value
+            ]
 
-        return TypeAdapter(Annotated[list[Any], BeforeValidator(parse_list)])
+        # Replacing the collection schema drops length constraints on older Pydantic versions.
+        collection_type: Any = Annotated[
+            origin, BeforeValidator(parse_items), *metadata
+        ]
+        return TypeAdapter(collection_type)
+
+    if metadata:
+        has_range = parameter_info.min is not None or parameter_info.max is not None
+        if base is Decimal:
+            # Replacing the Decimal schema drops constraints on older Pydantic versions.
+            if parameter_info.parser is None and not has_range:
+                return TypeAdapter(annotation)
+            return _build_decimal_adapter(metadata, parameter_info)
+
+        # Apply the user's metadata to the same schema Typer uses for the bare type.
+        schema = GetPydanticSchema(
+            lambda source, _: build_adapter(source, parameter_info).core_schema
+        )
+        if has_range:
+            # Keep Field(ge=..., le=...) from overwriting Typer's range on the same schema.
+            metadata.insert(0, AfterValidator(lambda value: value))
+        annotated_type: Any = Annotated[base, schema, *metadata]
+        return TypeAdapter(annotated_type)
 
     if origin is tuple:
         types = get_args(annotation)
         adapters = [build_adapter(t, parameter_info) for t in types]
+        # Validate other values before opening files, which may truncate them.
+        order = sorted(range(len(types)), key=lambda i: is_file_annotation(types[i]))
 
         def parse_tuple(value: Any, info: ValidationInfo) -> tuple[Any, ...]:
             if not isinstance(value, (list, tuple)):
@@ -100,11 +138,10 @@ def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter
                 raise ValueError(
                     f"{len(adapters)} values are required, but {len(value)} given."
                 )
-            context = info.context
-            return tuple(
-                adapter.validate_python(item, context=context)
-                for adapter, item in zip(adapters, value, strict=False)
-            )
+            items = list(value)
+            for i in order:
+                items[i] = adapters[i].validate_python(value[i], context=info.context)
+            return tuple(items)
 
         return TypeAdapter(Annotated[tuple[Any, ...], BeforeValidator(parse_tuple)])
 
@@ -115,6 +152,9 @@ def build_leaf_adapter(
     annotation: Any, parameter_info: ParameterInfo
 ) -> TypeAdapter[Any]:
     """Build a Pydantic TypeAdapter for a leaf CLI annotation and constraints."""
+    if is_file_annotation(annotation):
+        return _build_file_adapter(annotation, parameter_info)
+
     if parameter_info.parser is not None:
         parser = parameter_info.parser
 
@@ -240,6 +280,22 @@ def _build_number_adapter(
         return TypeAdapter(number_class)
 
 
+def _build_decimal_adapter(
+    metadata: list[Any], parameter_info: ParameterInfo
+) -> TypeAdapter[Decimal]:
+    validate = build_leaf_adapter(Decimal, parameter_info).validate_python
+    parse_first = parameter_info.parser is not None or parameter_info.clamp
+    validator = BeforeValidator(validate) if parse_first else AfterValidator(validate)
+    # Keep constraints on Decimal itself and user validators outside Typer's.
+    for index, item in enumerate(metadata):
+        if hasattr(item, "__get_pydantic_core_schema__"):
+            metadata.insert(index, validator)
+            break
+    else:
+        metadata.append(validator)
+    return TypeAdapter(Annotated[Decimal, *metadata])
+
+
 # CHOICE #
 def _build_choice_adapter(
     choices: Sequence[Any],
@@ -256,6 +312,19 @@ def _build_choice_adapter(
         )
 
     return TypeAdapter(Annotated[Any, BeforeValidator(parse_choice)])
+
+
+# FILE #
+def _build_file_adapter(
+    annotation: Any, parameter_info: ParameterInfo
+) -> TypeAdapter[Any]:
+    mode = resolve_file_mode(parameter_info, annotation)
+
+    def parse_file(value: Any, info: ValidationInfo) -> Any:
+        ctx, param = validation_ctx_param(info)
+        return _open_cli_file(value, parameter_info, mode=mode, param=param, ctx=ctx)
+
+    return TypeAdapter(Annotated[Any, BeforeValidator(parse_file)])
 
 
 # PATH #
