@@ -131,6 +131,22 @@ def test_nested_annotated():
         assert "greater than 0" in result.output
 
 
+def test_set_constraints():
+    from pydantic import Field, PositiveInt
+
+    app = typer.Typer()
+
+    @app.command()
+    def main(numbers: Annotated[set[PositiveInt], Field(min_length=2)]):
+        assert numbers == {1, 2}
+
+    assert runner.invoke(app, ["1", "2"]).exit_code == 0
+    for args, error in [(["0", "1"], "greater than 0"), (["1", "1"], "at least 2")]:
+        result = runner.invoke(app, args)
+        assert result.exit_code == 2
+        assert error in result.output
+
+
 def test_annotated_argument_with_default():
     app = typer.Typer()
 

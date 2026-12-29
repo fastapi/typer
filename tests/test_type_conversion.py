@@ -112,6 +112,69 @@ def test_list_parameters_convert_to_lists(type_annotation):
     assert result.exit_code == 0
 
 
+@pytest.mark.parametrize(
+    ("annotation", "expected"),
+    [
+        (list[int], [2, 1, 2]),
+        (set[int], {1, 2}),
+        (frozenset[int], frozenset({1, 2})),
+        (tuple[int, ...], (2, 1, 2)),
+    ],
+)
+def test_variadic_collections(annotation, expected):
+    app = typer.Typer()
+    empty = type(expected)()
+
+    def check(value):
+        assert type(value) is type(expected)
+        assert value == expected
+        return empty
+
+    @app.command()
+    def main(
+        numbers: annotation,
+        items: Annotated[annotation, typer.Option("--item", callback=check)],
+    ):
+        check(numbers)
+        assert items is empty
+
+    result = runner.invoke(
+        app, ["2", "1", "02", "--item", "2", "--item", "1", "--item", "02"]
+    )
+    assert result.exit_code == 0, result.output
+
+
+def test_collection_defaults_and_envvars():
+    app = typer.Typer()
+    seen = []
+
+    @app.command()
+    def main(
+        paths: Annotated[frozenset[Path], typer.Option(envvar="PATHS")] = frozenset(
+            {Path("b"), Path("a")}
+        ),
+        names: set[str] | None = None,
+        numbers: Annotated[
+            tuple[Literal[1, 2], ...], typer.Option(envvar="NUMBERS")
+        ] = (1, 2),
+    ):
+        seen.append((paths, names, numbers))
+
+    result = runner.invoke(app, ["--help"])
+    assert "[default: a, b]" in result.output
+    result = runner.invoke(app)
+    assert result.exit_code == 0
+    assert seen.pop() == (frozenset({Path("a"), Path("b")}), None, (1, 2))
+
+    result = runner.invoke(
+        app,
+        ["--names", "Rick"],
+        env={"PATHS": os.pathsep.join(["a b", "c"]), "NUMBERS": "2 1 2"},
+    )
+    assert result.exit_code == 0
+    assert seen.pop() == (frozenset({Path("a b"), Path("c")}), {"Rick"}, (2, 1, 2))
+
+
 def test_list_scalar_default_map() -> None:
     app = typer.Typer(context_settings={"default_map": {"nums": 7}})
 
@@ -640,6 +703,14 @@ def test_argv_encoding_fallback(
         ),
         pytest.param(Annotated[bytes, typer.Option(...)], "<bytes>"),
         pytest.param(Annotated[list[str], typer.Option(...)], "<list[str]>"),
+        pytest.param(Annotated[set[int], typer.Option()], "<set[int]>"),
+        pytest.param(
+            Annotated[frozenset[SomeEnum], typer.Option()], "<frozenset[one|two|three]>"
+        ),
+        pytest.param(
+            Annotated[tuple[Literal["x", "y"], ...], typer.Option()],
+            "<tuple[x|y, ...]>",
+        ),
         pytest.param(Annotated[tuple[str, int], typer.Option(...)], "<str,int>..."),
         pytest.param(Annotated[tuple[Path, str], typer.Option(...)], "<Path,str>..."),
         pytest.param(Annotated[str, typer.Option(..., resolve_path=True)], "<str>"),

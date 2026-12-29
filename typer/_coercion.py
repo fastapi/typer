@@ -15,10 +15,10 @@ from ._param_types import (
     choice_coercion_annotation,
     cli_type,
     is_file_annotation,
+    is_variadic,
     lenient_issubclass,
     path_type_name,
     routes_to_path,
-    validate_annotation_structure,
 )
 from ._typing import get_args, get_origin, is_number_type
 from .models import OptionInfo, ParameterInfo
@@ -36,8 +36,14 @@ class TypeDescriptor:
     parameter_info: ParameterInfo
 
     @property
-    def is_list(self) -> bool:
-        return lenient_issubclass(get_origin(self.annotation), list)
+    def is_variadic(self) -> bool:
+        return is_variadic(self.annotation)
+
+    @property
+    def item_type(self) -> Any:
+        if self.is_variadic:
+            return get_args(self.annotation)[0]
+        return self.annotation
 
     @property
     def is_tuple(self) -> bool:
@@ -56,7 +62,7 @@ class TypeDescriptor:
 
     @property
     def is_path(self) -> bool:
-        return routes_to_path(self.annotation, self.parameter_info)
+        return routes_to_path(self.item_type, self.parameter_info)
 
     @property
     def is_choice(self) -> bool:
@@ -64,9 +70,9 @@ class TypeDescriptor:
 
     @property
     def is_file(self) -> bool:
-        if self.is_list or self.is_tuple:
+        if self.is_tuple:
             return any(is_file_annotation(arg) for arg in get_args(self.annotation))
-        return is_file_annotation(self.annotation)
+        return is_file_annotation(self.item_type)
 
     def for_file_completion(self) -> "TypeDescriptor":
         # Keep file names available without running parsers or validators that
@@ -85,13 +91,7 @@ class TypeDescriptor:
 
     @property
     def choices(self) -> tuple[Any, ...] | None:
-        if self.is_list:
-            args = get_args(self.annotation)
-            if len(args) == 1:
-                choice = choice_coercion_annotation(args[0], self.parameter_info)
-                if choice is not None:
-                    return choice[0]
-        choice = choice_coercion_annotation(self.annotation, self.parameter_info)
+        choice = choice_coercion_annotation(self.item_type, self.parameter_info)
         if choice is not None:
             return choice[0]
         return None
@@ -107,7 +107,7 @@ class TypeDescriptor:
 
     @property
     def tuple_arity(self) -> int | None:
-        if not self.is_tuple:
+        if not self.is_tuple or self.is_variadic:
             return None
         return len(get_args(self.annotation))
 
@@ -115,10 +115,6 @@ class TypeDescriptor:
     def envvar_list_splitter(self) -> str | None:
         if self.is_file or self.is_path:
             return os.path.pathsep
-        if self.is_list:
-            args = get_args(self.annotation)
-            if len(args) == 1 and routes_to_path(args[0], self.parameter_info):
-                return os.path.pathsep
         return None
 
 
@@ -127,10 +123,8 @@ def resolve_type_descriptor(
     parameter_info: ParameterInfo,
 ) -> TypeDescriptor:
     """Create type descriptor for one parameter annotation."""
-    base_type = cli_type(annotation)
-    validate_annotation_structure(base_type)
     return TypeDescriptor(
-        annotation=base_type,
+        annotation=cli_type(annotation),
         validation_annotation=annotation,
         parameter_info=parameter_info,
     )
@@ -144,12 +138,9 @@ class RuntimeParam(ABC):
     annotation: ParameterAnnotation
 
     def coerce(self, value: Any, param: "_TyperParameter", ctx: Context) -> Any:
-        is_multi_value = param.multiple or param.nargs == -1
         if value is None:
-            if is_multi_value:
-                return ()
             return None
-        if is_multi_value and isinstance(value, str):
+        if (param.multiple or param.nargs == -1) and isinstance(value, str):
             raise BadParameter("Value must be an iterable.", ctx=ctx, param=param)
         return self._coerce_value(value, param=param, ctx=ctx)
 
