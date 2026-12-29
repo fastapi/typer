@@ -51,17 +51,18 @@ def lenient_issubclass(cls: Any, class_or_tuple: AnyType | tuple[AnyType, ...]) 
     return isinstance(cls, type) and issubclass(cls, class_or_tuple)
 
 
-def validate_annotation_structure(annotation: Any) -> None:
-    """Raise on invalid nested CLI annotations (developer errors)."""
+def is_variadic(annotation: Any) -> bool:
+    """Whether a parameter accepts any number of values of the same type."""
     origin = get_origin(annotation)
-    if origin is list:
+    if origin is tuple:
         args = get_args(annotation)
-        if len(args) != 1:
-            raise ValueError(f"Expected one list item type, got: {args!r}")
-        validate_annotation_structure(args[0])
-    elif origin is tuple:
-        for item_type in get_args(annotation):
-            validate_annotation_structure(item_type)
+        return len(args) == 2 and args[1] is ...
+    if origin not in (list, set, frozenset):
+        return False
+    args = get_args(annotation)
+    if len(args) != 1:
+        raise ValueError(f"Expected one {origin.__name__} item type, got: {args!r}")
+    return True
 
 
 def infer_annotation_from_default(default: Any | None) -> ParameterAnnotation:
@@ -115,7 +116,7 @@ def cli_type(annotation: Any) -> Any:
     """Get the type used for CLI parsing and help, without validation metadata."""
     annotation = unwrap_annotated(annotation)
     origin = get_origin(annotation)
-    if origin is list or origin is tuple:
+    if origin is tuple or is_variadic(annotation):
         args = tuple(unwrap_annotated(arg) for arg in get_args(annotation))
         assert all(get_origin(arg) in (None, Literal) for arg in args), (
             f"{origin.__name__.title()} types with complex sub-types are not currently supported"

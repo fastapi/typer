@@ -17,7 +17,7 @@ from . import _click
 from ._click.globals import get_current_context
 from ._coercion import resolve_type_descriptor
 from ._param_types import lenient_issubclass, parse_param_annotation
-from ._typing import get_args, get_origin
+from ._typing import get_origin
 from .completion import get_completion_inspect_parameters
 from .core import (
     DEFAULT_MARKUP_MODE,
@@ -1404,17 +1404,6 @@ def get_command_from_info(
     return command
 
 
-def _normalize_collection_value(param: _click.Parameter, value: Any) -> Any:
-    if value is None:
-        return None
-    is_multi = getattr(param, "multiple", False) or getattr(param, "nargs", 1) == -1
-    if not is_multi:
-        return value
-    if param.default is None and len(value) == 0:
-        return None
-    return list(value)
-
-
 def get_callback(
     *,
     callback: Callable[..., Any] | None = None,
@@ -1424,22 +1413,11 @@ def get_callback(
 ) -> Callable[..., Any] | None:
     if not callback:
         return None
-    parameters = get_params_from_function(callback)
-    use_params: dict[str, Any] = {}
-    for param_name in parameters:
-        use_params[param_name] = None
-    params_by_name: dict[str, _click.Parameter] = {}
-    for param in params:
-        if param.name:
-            use_params[param.name] = param.default
-            params_by_name[param.name] = param
+    defaults = {param.name: param.default for param in params}
 
     def wrapper(**kwargs: Any) -> Any:
         _rich_traceback_guard = pretty_exceptions_short  # noqa: F841
-        for k, v in kwargs.items():
-            matched_param = params_by_name.get(k)
-            assert matched_param is not None
-            use_params[k] = _normalize_collection_value(matched_param, v)
+        use_params = defaults | kwargs
         if context_param_name:
             use_params[context_param_name] = get_current_context()
         return callback(**use_params)
@@ -1469,14 +1447,14 @@ def _get_param(param: ParamMeta) -> TyperArgument | TyperOption:
         parameter_info=parameter_info,
     )
     annotation = descriptor.annotation
-    is_list = descriptor.is_list
+    is_variadic = descriptor.is_variadic
     is_flag = None
     if isinstance(parameter_info, OptionInfo):
         if annotation is bool:
             is_flag = True
         elif (
-            is_list
-            and get_args(annotation) == (bool,)
+            is_variadic
+            and descriptor.item_type is bool
             and parameter_info.param_decls
             and any("/" in decl for decl in parameter_info.param_decls)
         ):
@@ -1505,7 +1483,7 @@ def _get_param(param: ParamMeta) -> TyperArgument | TyperOption:
             prompt_required=parameter_info.prompt_required,
             hide_input=parameter_info.hide_input,
             is_flag=is_flag,
-            multiple=is_list,
+            multiple=is_variadic,
             count=parameter_info.count,
             allow_from_autoenv=parameter_info.allow_from_autoenv,
             help=parameter_info.help,
@@ -1531,16 +1509,11 @@ def _get_param(param: ParamMeta) -> TyperArgument | TyperOption:
         )
     elif isinstance(parameter_info, ArgumentInfo):
         param_decls = [param.name]
-        nargs = None
-        if is_list:
-            nargs = -1
-        elif tuple_nargs is not None:
-            nargs = tuple_nargs
         return TyperArgument(
             # Argument
             param_decls=param_decls,
             required=required,
-            nargs=nargs,
+            nargs=-1 if is_variadic else tuple_nargs,
             # TyperArgument
             show_default=parameter_info.show_default,
             show_choices=parameter_info.show_choices,
@@ -1605,7 +1578,7 @@ def get_param_callback(
         if param_arg_name:
             use_params[param_arg_name] = param
         if value_name:
-            use_params[value_name] = _normalize_collection_value(param, value)
+            use_params[value_name] = value
         return callback(**use_params)
 
     update_wrapper(wrapper, callback)

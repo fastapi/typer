@@ -24,10 +24,10 @@ from ._param_types import (
     coerce_cli_choice,
     coerce_cli_path,
     is_file_annotation,
+    is_variadic,
     lenient_issubclass,
     resolve_file_mode,
     routes_to_path,
-    validate_annotation_structure,
 )
 from ._typing import is_literal_type, is_number_type, literal_values
 from .models import ParameterInfo
@@ -83,12 +83,31 @@ def try_build_adapter(
 
 def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter[Any]:
     """Build a Pydantic TypeAdapter for a parameter annotation and metadata.
-    Check for list/tuple and call this function recursively.
+    For collections, call this function recursively for the items.
     Otherwise, delegate to build_leaf_adapter.
     """
-    origin = get_origin(annotation)
-    if origin is Annotated:
+    if get_origin(annotation) is Annotated:
         base, *metadata = get_args(annotation)
+    else:
+        base, metadata = annotation, []
+    origin = get_origin(base)
+    if is_variadic(base):
+        adapter = build_adapter(get_args(base)[0], parameter_info)
+
+        def parse_items(value: Any, info: ValidationInfo) -> list[Any]:
+            if not isinstance(value, (list, tuple, set, frozenset)):
+                value = [value]
+            return [
+                adapter.validate_python(item, context=info.context) for item in value
+            ]
+
+        # Replacing the collection schema drops length constraints on older Pydantic versions.
+        collection_type: Any = Annotated[
+            origin, BeforeValidator(parse_items), *metadata
+        ]
+        return TypeAdapter(collection_type)
+
+    if metadata:
         has_range = parameter_info.min is not None or parameter_info.max is not None
         if base is Decimal:
             # Replacing the Decimal schema drops constraints on older Pydantic versions.
@@ -103,20 +122,8 @@ def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter
         if has_range:
             # Keep Field(ge=..., le=...) from overwriting Typer's range on the same schema.
             metadata.insert(0, AfterValidator(lambda value: value))
-        return TypeAdapter(Annotated[base, schema, *metadata])
-
-    if origin is list:
-        validate_annotation_structure(annotation)
-        list_type = get_args(annotation)[0]
-        adapter = build_adapter(list_type, parameter_info)
-
-        def parse_list(value: Any, info: ValidationInfo) -> list[Any]:
-            if not isinstance(value, (list, tuple)):
-                value = [value]
-            context = info.context
-            return [adapter.validate_python(item, context=context) for item in value]
-
-        return TypeAdapter(Annotated[list[Any], BeforeValidator(parse_list)])
+        annotated_type: Any = Annotated[base, schema, *metadata]
+        return TypeAdapter(annotated_type)
 
     if origin is tuple:
         types = get_args(annotation)

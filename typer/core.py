@@ -125,7 +125,7 @@ class _TyperParameter(_click.core.Parameter):
     def value_is_missing(self, value: Any) -> bool:
         if value is None:
             return True
-        if (self.nargs != 1 or self.multiple) and value in ((), []):
+        if (self.nargs != 1 or self.multiple) and not value:
             return True
         return False
 
@@ -197,12 +197,17 @@ class _TyperParameter(_click.core.Parameter):
         """Formatted type string for help, e.g. ``<int>``"""
         desc = self.type_descriptor
         choices = desc.choices
-        if choices is not None:
+        if desc.is_variadic:
+            item = (
+                self._choice_label(choices, ctx)
+                if choices is not None
+                else self._bare_type(desc.item_type)
+            )
+            if desc.is_tuple:
+                item = f"{item}, ..."
+            label = f"{get_origin(desc.annotation).__name__}[{item}]"
+        elif choices is not None:
             label = self._choice_label(choices, ctx)
-            if desc.is_list:
-                label = f"list[{label}]"
-        elif desc.is_list:
-            label = self.bare_type()
         elif desc.is_tuple:
             label = ",".join(
                 self._choice_label(get_args(arg), ctx)
@@ -232,16 +237,7 @@ class _TyperParameter(_click.core.Parameter):
         return self._bare_type(annotation)
 
     def _bare_type(self, annotation: type) -> str:
-        display_type = str(annotation)
-        origin = get_origin(annotation)
-        if origin is list:
-            args = get_args(annotation)
-            assert len(args) == 1
-            element_label = self._bare_type(args[0])
-            display_type = f"list[{element_label}]"
-        elif isinstance(annotation, type):
-            display_type = annotation.__name__
-        return display_type
+        return annotation.__name__ if isinstance(annotation, type) else str(annotation)
 
 
 def _get_default_string(
@@ -255,7 +251,7 @@ def _get_default_string(
     # rich_utils avoiding RegEx hacks
     if show_default_is_str:
         default_string = f"({obj.show_default})"
-    elif isinstance(default_value, (list, tuple)):
+    elif isinstance(default_value, (list, tuple, set, frozenset)):
         parts = [
             _get_default_string(
                 obj, ctx=ctx, show_default_is_str=show_default_is_str, default_value=d
@@ -265,6 +261,8 @@ def _get_default_string(
         if all(not part for part in parts):
             default_string = ""
         else:
+            if isinstance(default_value, (set, frozenset)):
+                parts.sort()
             default_string = ", ".join(parts)
     elif isinstance(default_value, Enum):
         default_string = str(default_value.value)
