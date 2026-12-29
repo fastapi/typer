@@ -293,9 +293,6 @@ def _build_number_adapter(
                 Field(**field_kwargs),
             ]
             return TypeAdapter(constrained_type)
-        if validators:
-            parsed_type: Any = Annotated[number_class, *validators]  # ty: ignore[invalid-type-form]
-            return TypeAdapter(parsed_type)
         return TypeAdapter(number_class)
 
 
