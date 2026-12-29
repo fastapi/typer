@@ -6,16 +6,14 @@ runner = CliRunner()
 
 
 def test_unique_users():
-    result = runner.invoke(
-        app, ["--user", "Rick", "--user", "Camila", "--user", "Rick"]
-    )
+    result = runner.invoke(app, ["--user", "Rick", "--user", "Morty", "--user", "Rick"])
     assert result.exit_code == 0
-    assert result.stdout == "Hello Camila\nHello Rick\n"
+    assert result.stdout == "Hello Morty\nHello Rick\n"
 
 
 def test_exclude():
     result = runner.invoke(
-        app, ["--user", "Rick", "--user", "Camila", "--exclude", "Rick"]
+        app, ["--user", "Rick", "--user", "Morty", "--exclude", "Rick"]
     )
     assert result.exit_code == 0
-    assert result.stdout == "Hello Camila\n"
+    assert result.stdout == "Hello Morty\n"

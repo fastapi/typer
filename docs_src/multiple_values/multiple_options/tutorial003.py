@@ -7,11 +7,11 @@ app = typer.Typer()
 
 @app.command()
 def main(
-    users: Annotated[set[str], typer.Option("--user")],
+    user: Annotated[set[str], typer.Option()],
     exclude: frozenset[str] = frozenset(),
 ):
-    for user in sorted(users - exclude):
-        print(f"Hello {user}")
+    for name in sorted(user - exclude):
+        print(f"Hello {name}")
 
 
 if __name__ == "__main__":

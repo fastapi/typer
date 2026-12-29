@@ -129,7 +129,7 @@ def main(name: str = typer.Argument(default=...)):
 
 CLI options are declared in a similar fashion as arguments, but will be called on the CLI with a single dash (single letter) or 2 dashes (full name).
 
-The CLI option name is automatically generated from the variable name, so `user_name` becomes `--user-name` automatically:
+Let Typer infer the option name from the parameter name. For example, `user_name` becomes `--user-name`.
 
 ```python
 from typing import Annotated
@@ -176,9 +176,9 @@ python main.py -n "Rick"
 python main.py --name "Morty"
 ```
 
-### CLI options with multiple values
+### Repeated CLI options
 
-By declaring a CLI option as a list, it can receive multiple values:
+To accept `--user` multiple times, declare `user` as a `list[str]`.
 
 ```python
 from typing import Annotated
@@ -206,6 +206,10 @@ This can be executed like so:
 ```bash
 python main.py --user Rick --user Morty --user Summer
 ```
+
+Use `list[str]` or `tuple[str, ...]` to keep the order and duplicates. Use `set[str]` for unique values or `frozenset[str]` for an immutable set. These types also work for positional arguments.
+
+With `tuple[str, str]`, you pass two values each time you use the option, as in `--user Rick Morty`.
 
 ## Rich
 
