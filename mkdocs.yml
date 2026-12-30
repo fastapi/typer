@@ -116,6 +116,7 @@ nav:
       - tutorial/options-autocompletion.md
       - "":
           - tutorial/parameter-types/index.md
+          - tutorial/parameter-types/string.md
           - tutorial/parameter-types/number.md
           - tutorial/parameter-types/bool.md
           - tutorial/parameter-types/uuid.md

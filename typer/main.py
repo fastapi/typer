@@ -1460,6 +1460,10 @@ def _get_param(param: ParamMeta) -> TyperArgument | TyperOption:
         ):
             is_flag = True
     tuple_nargs = descriptor.tuple_arity
+    if parameter_info.pattern is not None and (is_variadic or tuple_nargs):
+        raise TypeError(
+            "Cannot use `pattern` on a collection. Use `Field(pattern=...)` on the item type instead."
+        )
 
     if isinstance(parameter_info, OptionInfo):
         default_option_name = get_default_option_flag_name(param.name)
