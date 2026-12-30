@@ -13,7 +13,9 @@ For example, with `ge=18`, an age of `18` is valid, but `17` isn't.
 
 /// note
 
-`min` and `max` still work, but they're deprecated. Use `ge` instead of `min` and `le` instead of `max`.
+Typer 0.33.0 added `ge` and `le` and deprecated `min` and `max`.
+
+If you need to support older versions of Typer, you can still use `min` and `max`.
 
 ///
 

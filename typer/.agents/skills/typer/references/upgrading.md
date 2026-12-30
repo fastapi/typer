@@ -15,7 +15,9 @@ Keep real defaults, including `= None` for omission. Keep a `default_factory` in
 
 ## `min` and `max`
 
-In `typer.Argument()` and `typer.Option()`, replace `min` with `ge` and `max` with `le`. Both bounds are still inclusive. The old names still work, but they're deprecated. Don't pass both names for the same bound.
+Typer 0.33.0 added `ge` and `le` and deprecated `min` and `max`. If the project still supports older versions of Typer, keep `min` and `max`.
+
+Otherwise, replace `min` with `ge` and `max` with `le` in `typer.Argument()` and `typer.Option()`. Both bounds are still inclusive. Don't pass both names for the same bound.
 
 ## `click_type=` and validation callbacks
 
