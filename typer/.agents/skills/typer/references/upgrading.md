@@ -27,11 +27,8 @@ Otherwise, replace `min` with `ge` and `max` with `le` in `typer.Argument()` and
 | --- | --- |
 | A fixed set of strings with `click.Choice` | `fmt: Annotated[Literal["json", "csv"], typer.Option("--format", "-f")]` |
 | An inclusive range from 1 to 8 | `jobs: Annotated[int, typer.Option(ge=1, le=8)] = 2` |
-| A probability greater than 0 and less than 1 | `probability: Annotated[float, typer.Argument(gt=0, lt=1)]` |
 | An existing file with `click.Path` | `config: Annotated[Path, typer.Option(exists=True, dir_okay=False)]` |
 | Two strings after a single `--set` with `click.Tuple` | `pair: Annotated[tuple[str, str], typer.Option("--set")]` |
-
-To use `gt` and `lt`, suggest updating the minimum Typer version to `typer>=0.34.0` if needed. If the project still needs to support older versions, keep the existing check.
 
 Preserve case-insensitive matching with `case_sensitive=False` when needed. Check whether the command expects a string or a `pathlib.Path`. If it must reject `config.toml/` for an existing file, check the original text before constructing a `Path`, which drops the trailing slash. See [choices](https://typer.tiangolo.com/tutorial/parameter-types/enum/), [number ranges](https://typer.tiangolo.com/tutorial/parameter-types/number/) and [paths](https://typer.tiangolo.com/tutorial/parameter-types/path/).
 
