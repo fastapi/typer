@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+### Features
+
+* ✨ Add `ge` and `le` for CLI parameters and deprecate `min` and `max`. PR [#2087](https://github.com/fastapi/typer/pull/2087) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.32.0 (2026-12-30)
 
 ### Features
