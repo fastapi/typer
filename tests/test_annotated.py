@@ -22,7 +22,7 @@ def test_annotated_constraints(number_type):
         limit: Annotated[
             number_type,
             Field(gt=0, le=20),
-            typer.Option(max=10, prompt=True),
+            typer.Option(le=10, prompt=True),
             AfterValidator(lambda value: value + 1),
         ],
     ):
@@ -42,11 +42,11 @@ def test_annotated_constraints(number_type):
     ("argument", "cli_value", "expected"),
     [
         (typer.Argument(), "1.23", "1.23"),
-        (typer.Argument(max=10, clamp=True), "11.234", "10"),
+        (typer.Argument(le=10, clamp=True), "11.234", "10"),
         (typer.Argument(parser=lambda s: Decimal(s.lstrip("$"))), "$2.50", "2.50"),
         (
             typer.Argument(
-                parser=lambda s: Decimal(s.lstrip("$")), max=10.1, clamp=True
+                parser=lambda s: Decimal(s.lstrip("$")), le=10.1, clamp=True
             ),
             "$11.234",
             "10.1",
@@ -87,7 +87,7 @@ def test_annotated_decimal_before_validator():
             Decimal,
             Field(decimal_places=2),
             BeforeValidator(lambda value: value.replace(",", ".")),
-            typer.Argument(max=10, clamp=True),
+            typer.Argument(le=10, clamp=True),
         ],
     ):
         assert price == Decimal("1.23")

@@ -370,7 +370,7 @@ def test_custom_parser_range():
         pass
 
     @app.command()
-    def main(port: Annotated[Port, typer.Option(parser=Port, min=1)]):
+    def main(port: Annotated[Port, typer.Option(parser=Port, ge=1)]):
         assert isinstance(port, Port)
         assert port == 1
 
@@ -392,7 +392,7 @@ def test_optional_custom_parser_range(clamp):
     @app.command()
     def main(
         workers: Annotated[
-            int | None, typer.Option(parser=parse_workers, min=1, clamp=clamp)
+            int | None, typer.Option(parser=parse_workers, ge=1, clamp=clamp)
         ] = None,
     ):
         print(workers)
@@ -780,7 +780,7 @@ def test_argv_encoding_fallback(
         pytest.param(Annotated[int, typer.Argument(...)], "<int>"),
         pytest.param(Annotated[float, typer.Option(...)], "<float>"),
         pytest.param(
-            Annotated[float, typer.Option(..., min=0.666, max=3.42)], "<float range>"
+            Annotated[float, typer.Option(..., ge=0.666, le=3.42)], "<float range>"
         ),
         pytest.param(Annotated[bytes, typer.Option(...)], "<bytes>"),
         pytest.param(Annotated[list[str], typer.Option(...)], "<list[str]>"),

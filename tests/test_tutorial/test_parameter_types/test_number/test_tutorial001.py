@@ -29,6 +29,7 @@ def test_help(mod: ModuleType):
     assert result.exit_code == 0
     assert "--age" in result.output
     assert "int range" in result.output
+    assert "0<=x<=1000" in result.output
     assert "--score" in result.output
     assert "float range" in result.output
 
@@ -44,11 +45,11 @@ def test_help_no_rich(monkeypatch: pytest.MonkeyPatch, mod: ModuleType):
 
 
 def test_params(mod: ModuleType):
-    result = runner.invoke(mod.app, ["5", "--age", "20", "--score", "90"])
+    result = runner.invoke(mod.app, ["0", "--age", "18", "--score", "100"])
     assert result.exit_code == 0
-    assert "ID is 5" in result.output
-    assert "--age is 20" in result.output
-    assert "--score is 90.0" in result.output
+    assert "ID is 0" in result.output
+    assert "--age is 18" in result.output
+    assert "--score is 100.0" in result.output
 
 
 def test_invalid_id(mod: ModuleType):

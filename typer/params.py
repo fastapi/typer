@@ -1,5 +1,6 @@
+import sys
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import Annotated, Any, overload
 
 from annotated_doc import Doc
 
@@ -7,8 +8,135 @@ from . import _click
 from ._click.shell_completion import CompletionItem
 from .models import ArgumentInfo, OptionInfo
 
-if TYPE_CHECKING:  # pragma: no cover
-    pass
+if sys.version_info >= (3, 13):
+    from warnings import deprecated
+else:
+    from typing_extensions import deprecated
+
+
+def _get_number_range(
+    *,
+    ge: int | float | None,
+    le: int | float | None,
+    min: int | float | None,
+    max: int | float | None,
+) -> tuple[int | float | None, int | float | None]:
+    if ge is not None and min is not None:
+        raise TypeError("Cannot specify both `ge` and `min`. Use `ge` instead.")
+    if le is not None and max is not None:
+        raise TypeError("Cannot specify both `le` and `max`. Use `le` instead.")
+    return ge if ge is not None else min, le if le is not None else max
+
+
+@overload
+def Option(
+    default: Any | None = ...,
+    *param_decls: str,
+    callback: Callable[..., Any] | None = None,
+    metavar: str | None = None,
+    expose_value: bool = True,
+    is_eager: bool = False,
+    envvar: str | list[str] | None = None,
+    shell_complete: Callable[
+        [_click.Context, _click.Parameter, str],
+        list[CompletionItem] | list[str],
+    ]
+    | None = None,
+    autocompletion: Callable[..., Any] | None = None,
+    default_factory: Callable[[], Any] | None = None,
+    parser: Callable[[str], Any] | None = None,
+    show_default: bool | str = True,
+    prompt: bool | str = False,
+    confirmation_prompt: bool = False,
+    prompt_required: bool = True,
+    hide_input: bool = False,
+    is_flag: bool | None = None,
+    flag_value: Any | None = None,
+    count: bool = False,
+    allow_from_autoenv: bool = True,
+    help: str | None = None,
+    hidden: bool = False,
+    show_choices: bool = True,
+    show_envvar: bool = True,
+    case_sensitive: bool = True,
+    ge: int | float | None = None,
+    le: int | float | None = None,
+    clamp: bool = False,
+    formats: list[str] | None = None,
+    mode: str | None = None,
+    encoding: str | None = None,
+    errors: str | None = "strict",
+    lazy: bool | None = None,
+    atomic: bool = False,
+    exists: bool = False,
+    file_okay: bool = True,
+    dir_okay: bool = True,
+    writable: bool = False,
+    readable: bool = True,
+    resolve_path: bool = False,
+    allow_dash: bool = False,
+    path_type: None | type[str] | type[bytes] = None,
+    rich_help_panel: str | None = None,
+) -> Any: ...
+
+
+@overload
+@deprecated("Use `ge` instead of `min` and `le` instead of `max`.", category=None)
+def Option(
+    default: Any | None = ...,
+    *param_decls: str,
+    callback: Callable[..., Any] | None = None,
+    metavar: str | None = None,
+    expose_value: bool = True,
+    is_eager: bool = False,
+    envvar: str | list[str] | None = None,
+    shell_complete: Callable[
+        [_click.Context, _click.Parameter, str],
+        list[CompletionItem] | list[str],
+    ]
+    | None = None,
+    autocompletion: Callable[..., Any] | None = None,
+    default_factory: Callable[[], Any] | None = None,
+    parser: Callable[[str], Any] | None = None,
+    show_default: bool | str = True,
+    prompt: bool | str = False,
+    confirmation_prompt: bool = False,
+    prompt_required: bool = True,
+    hide_input: bool = False,
+    is_flag: bool | None = None,
+    flag_value: Any | None = None,
+    count: bool = False,
+    allow_from_autoenv: bool = True,
+    help: str | None = None,
+    hidden: bool = False,
+    show_choices: bool = True,
+    show_envvar: bool = True,
+    case_sensitive: bool = True,
+    ge: int | float | None = None,
+    le: int | float | None = None,
+    min: Annotated[
+        int | float | None, deprecated("Deprecated. Use `ge` instead.")
+    ] = None,
+    max: Annotated[
+        int | float | None, deprecated("Deprecated. Use `le` instead.")
+    ] = None,
+    clamp: bool = False,
+    formats: list[str] | None = None,
+    mode: str | None = None,
+    encoding: str | None = None,
+    errors: str | None = "strict",
+    lazy: bool | None = None,
+    atomic: bool = False,
+    exists: bool = False,
+    file_okay: bool = True,
+    dir_okay: bool = True,
+    writable: bool = False,
+    readable: bool = True,
+    resolve_path: bool = False,
+    allow_dash: bool = False,
+    path_type: None | type[str] | type[bytes] = None,
+    rich_help_panel: str | None = None,
+) -> Any: ...
 
 
 def Option(
@@ -432,12 +560,11 @@ def Option(
         ),
     ] = True,
     # Numbers
-    min: Annotated[
+    ge: Annotated[
         int | float | None,
         Doc(
             """
-            For a CLI Option representing a [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) (`int` or `float`),
-            you can define numeric validations with `min` and `max` values:
+            The [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) must be greater than or equal to this value.
 
             **Example**
 
@@ -445,7 +572,7 @@ def Option(
             @app.command()
             def main(
                 user: Annotated[str, typer.Argument()],
-                user_id: Annotated[int, typer.Option(min=1, max=1000)],
+                user_id: Annotated[int, typer.Option(ge=1, le=1000)],
             ):
                 print(f"ID for {user} is {user_id}")
             ```
@@ -454,12 +581,11 @@ def Option(
             """
         ),
     ] = None,
-    max: Annotated[
+    le: Annotated[
         int | float | None,
         Doc(
             """
-            For a CLI Option representing a [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) (`int` or `float`),
-            you can define numeric validations with `min` and `max` values:
+            The [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) must be less than or equal to this value.
 
             **Example**
 
@@ -467,7 +593,7 @@ def Option(
             @app.command()
             def main(
                 user: Annotated[str, typer.Argument()],
-                user_id: Annotated[int, typer.Option(min=1, max=1000)],
+                user_id: Annotated[int, typer.Option(ge=1, le=1000)],
             ):
                 print(f"ID for {user} is {user_id}")
             ```
@@ -475,12 +601,20 @@ def Option(
             If the user attempts to input an invalid number, an error will be shown, explaining why the value is invalid.
             """
         ),
+    ] = None,
+    min: Annotated[
+        int | float | None,
+        deprecated("Deprecated. Use `ge` instead."),
+    ] = None,
+    max: Annotated[
+        int | float | None,
+        deprecated("Deprecated. Use `le` instead."),
     ] = None,
     clamp: Annotated[
         bool,
         Doc(
             """
-            For a CLI Option representing a [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) and that is bounded by using `min` and/or `max`,
+            For a CLI Option representing a [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) bounded by `ge` or `le`,
             you can opt to use the closest minimum or maximum value instead of raising an error when the value is out of bounds. This is done by setting `clamp` to `True`.
 
             **Example**
@@ -489,7 +623,7 @@ def Option(
             @app.command()
             def main(
                 user: Annotated[str, typer.Argument()],
-                user_id: Annotated[int, typer.Option(min=1, max=1000, clamp=True)],
+                user_id: Annotated[int, typer.Option(ge=1, le=1000, clamp=True)],
             ):
                 print(f"ID for {user} is {user_id}")
             ```
@@ -777,7 +911,7 @@ def Option(
     @app.command()
     def register(
         user: Annotated[str, typer.Argument()],
-        age: Annotated[int, typer.Option(min=18)],
+        age: Annotated[int, typer.Option(ge=18)],
     ):
         print(f"User is {user}")
         print(f"--age is {age}")
@@ -785,6 +919,7 @@ def Option(
 
     Note how in this example, `--age` is a required CLI Option.
     """
+    min, max = _get_number_range(ge=ge, le=le, min=min, max=max)
     return OptionInfo(
         # Parameter
         default=default,
@@ -839,6 +974,101 @@ def Option(
         # Rich settings
         rich_help_panel=rich_help_panel,
     )
+
+
+@overload
+def Argument(
+    default: Any | None = ...,
+    *,
+    callback: Callable[..., Any] | None = None,
+    metavar: str | None = None,
+    expose_value: bool = True,
+    is_eager: bool = False,
+    envvar: str | list[str] | None = None,
+    shell_complete: Callable[
+        [_click.Context, _click.Parameter, str],
+        list[CompletionItem] | list[str],
+    ]
+    | None = None,
+    autocompletion: Callable[..., Any] | None = None,
+    default_factory: Callable[[], Any] | None = None,
+    parser: Callable[[str], Any] | None = None,
+    show_default: bool | str = True,
+    show_choices: bool = True,
+    show_envvar: bool = True,
+    help: str | None = None,
+    hidden: bool = False,
+    case_sensitive: bool = True,
+    ge: int | float | None = None,
+    le: int | float | None = None,
+    clamp: bool = False,
+    formats: list[str] | None = None,
+    mode: str | None = None,
+    encoding: str | None = None,
+    errors: str | None = "strict",
+    lazy: bool | None = None,
+    atomic: bool = False,
+    exists: bool = False,
+    file_okay: bool = True,
+    dir_okay: bool = True,
+    writable: bool = False,
+    readable: bool = True,
+    resolve_path: bool = False,
+    allow_dash: bool = False,
+    path_type: None | type[str] | type[bytes] = None,
+    rich_help_panel: str | None = None,
+) -> Any: ...
+
+
+@overload
+@deprecated("Use `ge` instead of `min` and `le` instead of `max`.", category=None)
+def Argument(
+    default: Any | None = ...,
+    *,
+    callback: Callable[..., Any] | None = None,
+    metavar: str | None = None,
+    expose_value: bool = True,
+    is_eager: bool = False,
+    envvar: str | list[str] | None = None,
+    shell_complete: Callable[
+        [_click.Context, _click.Parameter, str],
+        list[CompletionItem] | list[str],
+    ]
+    | None = None,
+    autocompletion: Callable[..., Any] | None = None,
+    default_factory: Callable[[], Any] | None = None,
+    parser: Callable[[str], Any] | None = None,
+    show_default: bool | str = True,
+    show_choices: bool = True,
+    show_envvar: bool = True,
+    help: str | None = None,
+    hidden: bool = False,
+    case_sensitive: bool = True,
+    ge: int | float | None = None,
+    le: int | float | None = None,
+    min: Annotated[
+        int | float | None, deprecated("Deprecated. Use `ge` instead.")
+    ] = None,
+    max: Annotated[
+        int | float | None, deprecated("Deprecated. Use `le` instead.")
+    ] = None,
+    clamp: bool = False,
+    formats: list[str] | None = None,
+    mode: str | None = None,
+    encoding: str | None = None,
+    errors: str | None = "strict",
+    lazy: bool | None = None,
+    atomic: bool = False,
+    exists: bool = False,
+    file_okay: bool = True,
+    dir_okay: bool = True,
+    writable: bool = False,
+    readable: bool = True,
+    resolve_path: bool = False,
+    allow_dash: bool = False,
+    path_type: None | type[str] | type[bytes] = None,
+    rich_help_panel: str | None = None,
+) -> Any: ...
 
 
 def Argument(
@@ -1132,12 +1362,11 @@ def Argument(
         ),
     ] = True,
     # Numbers
-    min: Annotated[
+    ge: Annotated[
         int | float | None,
         Doc(
             """
-            For a CLI Argument representing a [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) (`int` or `float`),
-            you can define numeric validations with `min` and `max` values:
+            The [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) must be greater than or equal to this value.
 
             **Example**
 
@@ -1145,7 +1374,7 @@ def Argument(
             @app.command()
             def main(
                 user: Annotated[str, typer.Argument()],
-                user_id: Annotated[int, typer.Argument(min=1, max=1000)],
+                user_id: Annotated[int, typer.Argument(ge=1, le=1000)],
             ):
                 print(f"ID for {user} is {user_id}")
             ```
@@ -1154,12 +1383,11 @@ def Argument(
             """
         ),
     ] = None,
-    max: Annotated[
+    le: Annotated[
         int | float | None,
         Doc(
             """
-            For a CLI Argument representing a [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) (`int` or `float`),
-            you can define numeric validations with `min` and `max` values:
+            The [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) must be less than or equal to this value.
 
             **Example**
 
@@ -1167,7 +1395,7 @@ def Argument(
             @app.command()
             def main(
                 user: Annotated[str, typer.Argument()],
-                user_id: Annotated[int, typer.Argument(min=1, max=1000)],
+                user_id: Annotated[int, typer.Argument(ge=1, le=1000)],
             ):
                 print(f"ID for {user} is {user_id}")
             ```
@@ -1175,12 +1403,20 @@ def Argument(
             If the user attempts to input an invalid number, an error will be shown, explaining why the value is invalid.
             """
         ),
+    ] = None,
+    min: Annotated[
+        int | float | None,
+        deprecated("Deprecated. Use `ge` instead."),
+    ] = None,
+    max: Annotated[
+        int | float | None,
+        deprecated("Deprecated. Use `le` instead."),
     ] = None,
     clamp: Annotated[
         bool,
         Doc(
             """
-            For a CLI Argument representing a [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) and that is bounded by using `min` and/or `max`,
+            For a CLI Argument representing a [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) bounded by `ge` or `le`,
             you can opt to use the closest minimum or maximum value instead of raising an error. This is done by setting `clamp` to `True`.
 
             **Example**
@@ -1189,7 +1425,7 @@ def Argument(
             @app.command()
             def main(
                 user: Annotated[str, typer.Argument()],
-                user_id: Annotated[int, typer.Argument(min=1, max=1000, clamp=True)],
+                user_id: Annotated[int, typer.Argument(ge=1, le=1000, clamp=True)],
             ):
                 print(f"ID for {user} is {user_id}")
             ```
@@ -1480,6 +1716,7 @@ def Argument(
 
     Note how in this example, if `name` is not specified on the command line, the application will still execute normally and print "Hello World!".
     """
+    min, max = _get_number_range(ge=ge, le=le, min=min, max=max)
     return ArgumentInfo(
         # Parameter
         default=default,

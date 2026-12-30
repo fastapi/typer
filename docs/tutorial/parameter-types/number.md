@@ -1,12 +1,21 @@
 # Number
 
-You can define numeric validations with `max` and `min` values for `int` and `float` *CLI parameters*:
+You can use `ge` and `le` to validate numbers in *CLI arguments* and *CLI options*.
+
+* `ge` means **greater than or equal to**.
+* `le` means **less than or equal to**.
+
+You can use either one or both.
 
 {* docs_src/parameter_types/number/tutorial001.py hl[10:12] *}
 
-*CLI arguments* and *CLI options* can both use these validations.
+For example, with `ge=18`, an age of `18` is valid, but `17` isn't.
 
-You can specify `min`, `max` or both.
+/// note
+
+`min` and `max` still work, but they're deprecated. Use `ge` instead of `min` and `le` instead of `max`.
+
+///
 
 Check it:
 
