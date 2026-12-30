@@ -1,6 +1,6 @@
 from typer.testing import CliRunner
 
-from docs_src.parameter_types.string.tutorial002 import app
+from docs_src.multiple_values.multiple_options.tutorial004 import app
 
 runner = CliRunner()
 

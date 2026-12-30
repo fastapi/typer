@@ -17,24 +17,3 @@ Rick from US
 ```
 
 </div>
-
-## Validate the number of items
-
-For a collection like a `list`, `min_length` and `max_length` check how many items it has.
-
-To check the length of each string or apply a `pattern` to it, use Pydantic's `Field()` inside `Annotated` for the item type.
-
-{* docs_src/parameter_types/string/tutorial002.py hl[8,12] *}
-
-Here, you have to pass at least two users, and each username must have at least three characters.
-
-<div class="termy">
-
-```console
-$ uv run python main.py --user Rick --user Morty
-
-Hello Rick
-Hello Morty
-```
-
-</div>
