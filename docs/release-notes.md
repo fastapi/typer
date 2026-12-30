@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.32.0 (2026-12-30)
+
 ### Features
 
 * ✨ Support repeated CLI options with fixed-length tuples. PR [#2085](https://github.com/fastapi/typer/pull/2085) by [@tiangolo](https://github.com/tiangolo).
