@@ -209,7 +209,7 @@ python main.py --user Rick --user Morty --user Summer
 
 Use `list[str]` or `tuple[str, ...]` to keep the order and duplicates. Use `set[str]` for unique values or `frozenset[str]` for an immutable set. These types also work for positional arguments.
 
-With `tuple[str, str]`, you pass two values each time you use the option, as in `--user Rick Morty`.
+Use `tuple[str, int]` to pass two values with one option, as in `--user Rick 50`. Use `list[tuple[str, int]]` to repeat that option, as in `--user Rick 50 --user Morty 3`.
 
 ## Rich
 

@@ -197,24 +197,19 @@ class _TyperParameter(_click.core.Parameter):
         """Formatted type string for help, e.g. ``<int>``"""
         desc = self.type_descriptor
         choices = desc.choices
-        if desc.is_variadic:
-            item = (
-                self._choice_label(choices, ctx)
-                if choices is not None
-                else self._bare_type(desc.item_type)
-            )
-            if desc.is_tuple:
-                item = f"{item}, ..."
-            label = f"{get_origin(desc.annotation).__name__}[{item}]"
-        elif choices is not None:
-            label = self._choice_label(choices, ctx)
-        elif desc.is_tuple:
+        is_variadic = desc.is_variadic
+        tuple_types = desc.tuple_types
+        if tuple_types:
             label = ",".join(
                 self._choice_label(get_args(arg), ctx)
                 if get_origin(arg) is Literal
                 else self._bare_type(arg)
-                for arg in get_args(desc.annotation)
+                for arg in tuple_types
             )
+        elif choices is not None:
+            label = self._choice_label(choices, ctx)
+        elif is_variadic:
+            label = self._bare_type(desc.item_type)
         elif desc.is_datetime:
             formats = desc.parameter_info.formats
             if formats is not None:
@@ -227,6 +222,13 @@ class _TyperParameter(_click.core.Parameter):
             label = desc.path_type
         else:
             label = self.bare_type()
+        if is_variadic:
+            if tuple_types:
+                label = f"tuple[{label}]"
+            origin: Any = get_origin(desc.annotation)
+            if origin is tuple:
+                label = f"{label}, ..."
+            label = f"{origin.__name__}[{label}]"
         return f"<{label}>"
 
     def display_type_rich(self, ctx: _click.Context) -> str | None:
@@ -847,6 +849,15 @@ class TyperOption(_TyperParameter):
         value, in which case the `flag_value` is returned.
         """
         value, source = super().consume_value(ctx, opts)
+
+        if (
+            source is _click.core.ParameterSource.ENVIRONMENT
+            and self.multiple
+            and self.nargs > 1
+        ):
+            value = [
+                value[i : i + self.nargs] for i in range(0, len(value), self.nargs)
+            ]
 
         # The value wasn't set, or used the param's default, prompt for one to the user
         # if prompting is enabled.

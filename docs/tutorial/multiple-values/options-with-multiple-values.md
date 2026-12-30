@@ -83,3 +83,21 @@ Error: Option '--user' requires 3 arguments
 ```
 
 </div>
+
+## Repeat an option with multiple values
+
+You can use a `list` of tuples to pass several users, each with a name and a number of coins.
+
+{* docs_src/multiple_values/options_with_multiple_values/tutorial002.py hl[9] *}
+
+<div class="termy">
+
+```console
+$ uv run python main.py --user Rick 50 --user Morty 3
+
+[('Rick', 50), ('Morty', 3)]
+```
+
+</div>
+
+Each time you use `--user`, **Typer** adds a tuple to the list.

@@ -14,13 +14,13 @@ from ._param_types import (
     annotation_from_prompt,
     choice_coercion_annotation,
     cli_type,
+    fixed_tuple_types,
     is_file_annotation,
     is_variadic,
-    lenient_issubclass,
     path_type_name,
     routes_to_path,
 )
-from ._typing import get_args, get_origin, is_number_type
+from ._typing import get_args, is_number_type
 from .models import OptionInfo, ParameterInfo
 
 if TYPE_CHECKING:
@@ -46,8 +46,8 @@ class TypeDescriptor:
         return self.annotation
 
     @property
-    def is_tuple(self) -> bool:
-        return lenient_issubclass(get_origin(self.annotation), tuple)
+    def tuple_types(self) -> tuple[Any, ...]:
+        return fixed_tuple_types(self.item_type)
 
     @property
     def is_datetime(self) -> bool:
@@ -70,9 +70,9 @@ class TypeDescriptor:
 
     @property
     def is_file(self) -> bool:
-        if self.is_tuple:
-            return any(is_file_annotation(arg) for arg in get_args(self.annotation))
-        return is_file_annotation(self.item_type)
+        return is_file_annotation(self.item_type) or any(
+            is_file_annotation(arg) for arg in self.tuple_types
+        )
 
     def for_file_completion(self) -> "TypeDescriptor":
         # Keep file names available without running parsers or validators that
@@ -107,9 +107,7 @@ class TypeDescriptor:
 
     @property
     def tuple_arity(self) -> int | None:
-        if not self.is_tuple or self.is_variadic:
-            return None
-        return len(get_args(self.annotation))
+        return len(self.tuple_types) or None
 
     @property
     def envvar_list_splitter(self) -> str | None:
@@ -124,7 +122,9 @@ def resolve_type_descriptor(
 ) -> TypeDescriptor:
     """Create type descriptor for one parameter annotation."""
     return TypeDescriptor(
-        annotation=cli_type(annotation),
+        annotation=cli_type(
+            annotation, is_option=isinstance(parameter_info, OptionInfo)
+        ),
         validation_annotation=annotation,
         parameter_info=parameter_info,
     )
