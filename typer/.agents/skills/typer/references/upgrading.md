@@ -15,7 +15,7 @@ Keep real defaults, including `= None` for omission. Keep a `default_factory` in
 
 ## `min` and `max`
 
-Typer 0.33.0 added `ge` and `le` and deprecated `min` and `max`. If the project still supports older versions of Typer, keep `min` and `max`.
+Suggest updating the minimum Typer version to `typer>=0.33.0` if needed. If the project needs to support older versions, keep `min` and `max`.
 
 Otherwise, replace `min` with `ge` and `max` with `le` in `typer.Argument()` and `typer.Option()`. Both bounds are still inclusive. Don't pass both names for the same bound.
 
