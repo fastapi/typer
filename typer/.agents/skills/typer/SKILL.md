@@ -217,6 +217,12 @@ Use `ge` and `le` for inclusive limits and `gt` and `lt` for exclusive limits in
 
 Only use `clamp=True` with inclusive limits.
 
+## String and collection validation
+
+Use `min_length`, `max_length` and `pattern` in `typer.Argument()` and `typer.Option()` to validate strings.
+
+For collections, `min_length` and `max_length` validate the number of items. To validate each item, use Pydantic's `Field()` inside `Annotated`, for example `list[Annotated[str, Field(min_length=3)]]`.
+
 ## Rich
 
 By default, Rich can be used with its custom markup syntax to set colors and styles, e.g.
