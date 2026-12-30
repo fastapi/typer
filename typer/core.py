@@ -577,7 +577,8 @@ class TyperArgument(_TyperParameter):
         parser.add_argument(dest=self.name, nargs=self.nargs, obj=self)
 
     def _get_number_range_help_str(self) -> str | None:
-        return describe_number_range(self.min, self.max)
+        info = self.type_descriptor.parameter_info
+        return describe_number_range(self.min, self.max, info.gt, info.lt)
 
 
 class TyperOption(_TyperParameter):
@@ -673,7 +674,7 @@ class TyperOption(_TyperParameter):
 
         # Counting
         self.count = count
-        if count and self.min is None:
+        if count and self.min is None and type_descriptor.parameter_info.gt is None:
             self.min = 0
 
         self.allow_from_autoenv = allow_from_autoenv
@@ -986,9 +987,10 @@ class TyperOption(_TyperParameter):
         return value_display
 
     def _get_number_range_help_str(self) -> str | None:
-        if self.count and self.min == 0 and self.max is None:
+        info = self.type_descriptor.parameter_info
+        if self.count and self.min == 0 and self.max is None and info.lt is None:
             return None
-        return describe_number_range(self.min, self.max)
+        return describe_number_range(self.min, self.max, info.gt, info.lt)
 
 
 def _typer_format_options(

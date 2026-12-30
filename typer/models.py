@@ -300,6 +300,8 @@ class ParameterInfo:
         # Numbers
         min: int | float | None = None,
         max: int | float | None = None,
+        gt: int | float | None = None,
+        lt: int | float | None = None,
         clamp: bool = False,
         # DateTime
         formats: list[str] | None = None,
@@ -344,6 +346,8 @@ class ParameterInfo:
         # Numbers
         self.min = min
         self.max = max
+        self.gt = gt
+        self.lt = lt
         self.clamp = clamp
         # DateTime
         self.formats = formats
@@ -364,6 +368,15 @@ class ParameterInfo:
         self.path_type = path_type
         # Rich settings
         self.rich_help_panel = rich_help_panel
+
+    @property
+    def has_number_range(self) -> bool:
+        return (
+            self.min is not None
+            or self.max is not None
+            or self.gt is not None
+            or self.lt is not None
+        )
 
 
 class OptionInfo(ParameterInfo):
@@ -409,6 +422,8 @@ class OptionInfo(ParameterInfo):
         # Numbers
         min: int | float | None = None,
         max: int | float | None = None,
+        gt: int | float | None = None,
+        lt: int | float | None = None,
         clamp: bool = False,
         # DateTime
         formats: list[str] | None = None,
@@ -454,6 +469,8 @@ class OptionInfo(ParameterInfo):
             # Numbers
             min=min,
             max=max,
+            gt=gt,
+            lt=lt,
             clamp=clamp,
             # DateTime
             formats=formats,
@@ -526,6 +543,8 @@ class ArgumentInfo(ParameterInfo):
         # Numbers
         min: int | float | None = None,
         max: int | float | None = None,
+        gt: int | float | None = None,
+        lt: int | float | None = None,
         clamp: bool = False,
         # DateTime
         formats: list[str] | None = None,
@@ -571,6 +590,8 @@ class ArgumentInfo(ParameterInfo):
             # Numbers
             min=min,
             max=max,
+            gt=gt,
+            lt=lt,
             clamp=clamp,
             # DateTime
             formats=formats,

@@ -76,6 +76,28 @@ def test_annotated_decimal_constraints(argument, cli_value, expected):
         assert error in result.output
 
 
+def test_annotated_decimal_exclusive_bound():
+    from pydantic import Field
+
+    app = typer.Typer()
+
+    @app.command()
+    def cmd(price: Annotated[Decimal, Field(lt=1), typer.Argument(lt=0.1)]):
+        print(price)
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "x<0.1" in result.output
+
+    result = runner.invoke(app, ["0.09"])
+    assert result.exit_code == 0
+    assert result.stdout == "0.09\n"
+
+    result = runner.invoke(app, ["0.1"])
+    assert result.exit_code == 2
+    assert "less than 0.1" in result.output
+
+
 def test_annotated_decimal_before_validator():
     from pydantic import BeforeValidator, Field
 

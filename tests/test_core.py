@@ -84,6 +84,22 @@ def test_count_option() -> None:
     assert "3" in result.stdout
 
 
+def test_count_option_bounds() -> None:
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        verbose: Annotated[int, typer.Option(count=True, gt=0)],
+        quiet: Annotated[int, typer.Option(count=True, lt=4)] = 0,
+    ) -> None:
+        pass  # pragma: no cover
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "x>0" in result.output
+    assert "0<=x<4" in result.output
+
+
 def test_duplicate_declaration_raises() -> None:
     app = typer.Typer()
 
