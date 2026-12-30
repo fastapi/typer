@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.34.0 (2026-12-30)
+
 ### Features
 
 * ✨ Add `gt` and `lt` for CLI parameters. PR [#2089](https://github.com/fastapi/typer/pull/2089) by [@tiangolo](https://github.com/tiangolo).
