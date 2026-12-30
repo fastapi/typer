@@ -7,9 +7,9 @@ app = typer.Typer()
 
 @app.command()
 def main(
-    ID: Annotated[int, typer.Argument(min=0, max=1000)],
-    age: Annotated[int, typer.Option(min=18)] = 20,
-    score: Annotated[float, typer.Option(max=100)] = 0,
+    ID: Annotated[int, typer.Argument(ge=0, le=1000)],
+    age: Annotated[int, typer.Option(ge=18)] = 20,
+    score: Annotated[float, typer.Option(le=100)] = 0,
 ):
     print(f"ID is {ID}")
     print(f"--age is {age}")

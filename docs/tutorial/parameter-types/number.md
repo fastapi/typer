@@ -1,12 +1,23 @@
 # Number
 
-You can define numeric validations with `max` and `min` values for `int` and `float` *CLI parameters*:
+You can use `ge` and `le` to validate numbers in *CLI arguments* and *CLI options*.
+
+* `ge` means **greater than or equal to**.
+* `le` means **less than or equal to**.
+
+You can use either one or both.
 
 {* docs_src/parameter_types/number/tutorial001.py hl[10:12] *}
 
-*CLI arguments* and *CLI options* can both use these validations.
+For example, with `ge=18`, an age of `18` is valid, but `17` isn't.
 
-You can specify `min`, `max` or both.
+/// note
+
+Typer 0.33.0 added `ge` and `le` and deprecated `min` and `max`.
+
+If you need to support older versions of Typer, you can still use `min` and `max`.
+
+///
 
 Check it:
 

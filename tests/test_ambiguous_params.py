@@ -13,6 +13,14 @@ from typer.utils import (
 runner = CliRunner()
 
 
+@pytest.mark.parametrize("param", [typer.Argument, typer.Option])
+def test_conflicting_number_bounds(param):
+    with pytest.raises(TypeError, match="Cannot specify both `ge` and `min`"):
+        param(ge=0, min=1)
+    with pytest.raises(TypeError, match="Cannot specify both `le` and `max`"):
+        param(le=1, max=0)
+
+
 def test_forbid_default_value_in_annotated_argument():
     app = typer.Typer()
 

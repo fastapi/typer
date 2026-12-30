@@ -9,9 +9,15 @@ Use the [existing `Annotated` guidance](../SKILL.md#use-annotated). Keep positio
 | `src: str = typer.Argument(...)` | `src: Annotated[str, typer.Argument()]` |
 | `dest: str = typer.Argument(".")` | `dest: Annotated[str, typer.Argument()] = "."` |
 | `key: str = typer.Option(..., "--api-key", "-k")` | `key: Annotated[str, typer.Option("--api-key", "-k")]` |
-| `jobs: int = typer.Option(4, min=1)` | `jobs: Annotated[int, typer.Option(min=1)] = 4` |
+| `jobs: int = typer.Option(4, min=1)` | `jobs: Annotated[int, typer.Option(ge=1)] = 4` |
 
 Keep real defaults, including `= None` for omission. Keep a `default_factory` in the marker so it still runs at invocation. Preserve positional argument order. If removing `...` leaves a required option after a defaulted argument, a keyword-only option after `*` keeps the CLI order. Check direct Python callers before changing the function signature.
+
+## `min` and `max`
+
+Suggest updating the minimum Typer version to `typer>=0.33.0` if needed. If the project needs to support older versions, keep `min` and `max`.
+
+Otherwise, replace `min` with `ge` and `max` with `le` in `typer.Argument()` and `typer.Option()`. Both bounds are still inclusive. Don't pass both names for the same bound.
 
 ## `click_type=` and validation callbacks
 
@@ -20,7 +26,7 @@ Keep real defaults, including `= None` for omission. Keep a `default_factory` in
 | Existing check | Typer declaration |
 | --- | --- |
 | A fixed set of strings with `click.Choice` | `fmt: Annotated[Literal["json", "csv"], typer.Option("--format", "-f")]` |
-| An inclusive range from 1 to 8 | `jobs: Annotated[int, typer.Option(min=1, max=8)] = 2` |
+| An inclusive range from 1 to 8 | `jobs: Annotated[int, typer.Option(ge=1, le=8)] = 2` |
 | An existing file with `click.Path` | `config: Annotated[Path, typer.Option(exists=True, dir_okay=False)]` |
 | Two strings after a single `--set` with `click.Tuple` | `pair: Annotated[tuple[str, str], typer.Option("--set")]` |
 
