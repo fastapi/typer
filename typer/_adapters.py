@@ -132,6 +132,9 @@ def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter
         order = sorted(range(len(types)), key=lambda i: is_file_annotation(types[i]))
 
         def parse_tuple(value: Any, info: ValidationInfo) -> tuple[Any, ...]:
+            # The CLI parser returns a string for nargs=1.
+            if len(adapters) == 1 and isinstance(value, str):
+                value = (value,)
             if not isinstance(value, (list, tuple)):
                 raise ValueError("value is not a valid tuple")
             if len(value) != len(adapters):

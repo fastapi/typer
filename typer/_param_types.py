@@ -112,12 +112,21 @@ def unwrap_annotated(annotation: Any) -> Any:
     return annotation
 
 
-def cli_type(annotation: Any) -> Any:
+def fixed_tuple_types(annotation: Any) -> tuple[Any, ...]:
+    if get_origin(annotation) is tuple and not is_variadic(annotation):
+        return get_args(annotation)
+    return ()
+
+
+def cli_type(annotation: Any, *, is_option: bool = False) -> Any:
     """Get the type used for CLI parsing and help, without validation metadata."""
     annotation = unwrap_annotated(annotation)
     origin = get_origin(annotation)
-    if origin is tuple or is_variadic(annotation):
+    variadic = is_variadic(annotation)
+    if origin is tuple or variadic:
         args = tuple(unwrap_annotated(arg) for arg in get_args(annotation))
+        if is_option and variadic and fixed_tuple_types(args[0]):
+            return origin[cli_type(args[0]), *args[1:]]
         assert all(get_origin(arg) in (None, Literal) for arg in args), (
             f"{origin.__name__.title()} types with complex sub-types are not currently supported"
         )
