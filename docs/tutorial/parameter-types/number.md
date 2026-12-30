@@ -78,11 +78,23 @@ ID is 5
 
 </div>
 
+## Greater than and less than
+
+To exclude a limit, use `gt` (**greater than**) or `lt` (**less than**).
+
+Here, `probability` has to be greater than `0` and less than `1`.
+
+{* docs_src/parameter_types/number/tutorial006.py hl[9] *}
+
+So, `0.5` is valid, but `0` and `1` aren't.
+
+You can combine `gt` with `le`, or `ge` with `lt`. For example, `gt=0, le=1` accepts `1` but not `0`.
+
 ## Clamping numbers
 
 You might want to, instead of showing an error, use the closest minimum or maximum valid values.
 
-You can do it with the `clamp` parameter:
+You can use `clamp=True` with `ge` or `le`. You can't use it with `gt` or `lt`, as the limit itself isn't a valid value.
 
 {* docs_src/parameter_types/number/tutorial002.py hl[10:12] *}
 

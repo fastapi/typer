@@ -363,6 +363,33 @@ def test_custom_parse_value_error():
     assert "invalid literal for int()" in result.output
 
 
+@pytest.mark.parametrize(
+    ("option", "bounds", "valid", "invalid"),
+    [
+        (typer.Option(gt=0, le=10), "0<x<=10", "10", "0"),
+        (typer.Option(ge=0, lt=10), "0<=x<10", "0", "10"),
+    ],
+)
+def test_mixed_number_bounds(option, bounds, valid, invalid):
+    app = typer.Typer(rich_markup_mode=None)
+
+    @app.command()
+    def main(values: Annotated[list[int], option]):
+        print(values)
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert bounds in result.output
+
+    result = runner.invoke(app, ["--values", valid])
+    assert result.exit_code == 0
+    assert result.stdout == f"[{valid}]\n"
+
+    result = runner.invoke(app, ["--values", valid, "--values", invalid])
+    assert result.exit_code == 2
+    assert "Invalid value for '--values'" in result.output
+
+
 def test_custom_parser_range():
     app = typer.Typer()
 
@@ -370,16 +397,20 @@ def test_custom_parser_range():
         pass
 
     @app.command()
-    def main(port: Annotated[Port, typer.Option(parser=Port, ge=1)]):
+    def main(port: Annotated[Port, typer.Option(parser=Port, gt=0)]):
         assert isinstance(port, Port)
         assert port == 1
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "<Port range>" in result.output
 
     result = runner.invoke(app, ["--port", "1"])
     assert result.exit_code == 0
 
     result = runner.invoke(app, ["--port", "0"])
     assert result.exit_code == 2
-    assert "greater than or equal to 1" in result.output
+    assert "greater than 0" in result.output
 
 
 @pytest.mark.parametrize("clamp", [False, True])

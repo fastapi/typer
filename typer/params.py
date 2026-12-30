@@ -14,18 +14,29 @@ else:
     from typing_extensions import deprecated
 
 
-def _get_number_range(
+def _get_inclusive_bounds(
     *,
+    gt: int | float | None,
     ge: int | float | None,
+    lt: int | float | None,
     le: int | float | None,
     min: int | float | None,
     max: int | float | None,
+    clamp: bool,
 ) -> tuple[int | float | None, int | float | None]:
     if ge is not None and min is not None:
         raise TypeError("Cannot specify both `ge` and `min`. Use `ge` instead.")
     if le is not None and max is not None:
         raise TypeError("Cannot specify both `le` and `max`. Use `le` instead.")
-    return ge if ge is not None else min, le if le is not None else max
+    min = ge if ge is not None else min
+    max = le if le is not None else max
+    if gt is not None and min is not None:
+        raise TypeError("Cannot use `gt` with `ge` or `min`.")
+    if lt is not None and max is not None:
+        raise TypeError("Cannot use `lt` with `le` or `max`.")
+    if clamp and (gt is not None or lt is not None):
+        raise TypeError("Cannot use `clamp` with `gt` or `lt`.")
+    return min, max
 
 
 @overload
@@ -59,7 +70,9 @@ def Option(
     show_choices: bool = True,
     show_envvar: bool = True,
     case_sensitive: bool = True,
+    gt: int | float | None = None,
     ge: int | float | None = None,
+    lt: int | float | None = None,
     le: int | float | None = None,
     clamp: bool = False,
     formats: list[str] | None = None,
@@ -112,7 +125,9 @@ def Option(
     show_choices: bool = True,
     show_envvar: bool = True,
     case_sensitive: bool = True,
+    gt: int | float | None = None,
     ge: int | float | None = None,
+    lt: int | float | None = None,
     le: int | float | None = None,
     min: Annotated[
         int | float | None, deprecated("Deprecated. Use `ge` instead.")
@@ -560,6 +575,12 @@ def Option(
         ),
     ] = True,
     # Numbers
+    gt: Annotated[
+        int | float | None,
+        Doc(
+            "The [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) must be greater than this value."
+        ),
+    ] = None,
     ge: Annotated[
         int | float | None,
         Doc(
@@ -579,6 +600,12 @@ def Option(
 
             If the user attempts to input an invalid number, an error will be shown, explaining why the value is invalid.
             """
+        ),
+    ] = None,
+    lt: Annotated[
+        int | float | None,
+        Doc(
+            "The [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) must be less than this value."
         ),
     ] = None,
     le: Annotated[
@@ -919,7 +946,9 @@ def Option(
 
     Note how in this example, `--age` is a required CLI Option.
     """
-    min, max = _get_number_range(ge=ge, le=le, min=min, max=max)
+    min, max = _get_inclusive_bounds(
+        gt=gt, ge=ge, lt=lt, le=le, min=min, max=max, clamp=clamp
+    )
     return OptionInfo(
         # Parameter
         default=default,
@@ -953,6 +982,8 @@ def Option(
         # Numbers
         min=min,
         max=max,
+        gt=gt,
+        lt=lt,
         clamp=clamp,
         # DateTime
         formats=formats,
@@ -999,7 +1030,9 @@ def Argument(
     help: str | None = None,
     hidden: bool = False,
     case_sensitive: bool = True,
+    gt: int | float | None = None,
     ge: int | float | None = None,
+    lt: int | float | None = None,
     le: int | float | None = None,
     clamp: bool = False,
     formats: list[str] | None = None,
@@ -1044,7 +1077,9 @@ def Argument(
     help: str | None = None,
     hidden: bool = False,
     case_sensitive: bool = True,
+    gt: int | float | None = None,
     ge: int | float | None = None,
+    lt: int | float | None = None,
     le: int | float | None = None,
     min: Annotated[
         int | float | None, deprecated("Deprecated. Use `ge` instead.")
@@ -1362,6 +1397,12 @@ def Argument(
         ),
     ] = True,
     # Numbers
+    gt: Annotated[
+        int | float | None,
+        Doc(
+            "The [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) must be greater than this value."
+        ),
+    ] = None,
     ge: Annotated[
         int | float | None,
         Doc(
@@ -1381,6 +1422,12 @@ def Argument(
 
             If the user attempts to input an invalid number, an error will be shown, explaining why the value is invalid.
             """
+        ),
+    ] = None,
+    lt: Annotated[
+        int | float | None,
+        Doc(
+            "The [number](https://typer.tiangolo.com/tutorial/parameter-types/number/) must be less than this value."
         ),
     ] = None,
     le: Annotated[
@@ -1716,7 +1763,9 @@ def Argument(
 
     Note how in this example, if `name` is not specified on the command line, the application will still execute normally and print "Hello World!".
     """
-    min, max = _get_number_range(ge=ge, le=le, min=min, max=max)
+    min, max = _get_inclusive_bounds(
+        gt=gt, ge=ge, lt=lt, le=le, min=min, max=max, clamp=clamp
+    )
     return ArgumentInfo(
         # Parameter
         default=default,
@@ -1744,6 +1793,8 @@ def Argument(
         # Numbers
         min=min,
         max=max,
+        gt=gt,
+        lt=lt,
         clamp=clamp,
         # DateTime
         formats=formats,

@@ -108,10 +108,9 @@ def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter
         return TypeAdapter(collection_type)
 
     if metadata:
-        has_range = parameter_info.min is not None or parameter_info.max is not None
         if base is Decimal:
             # Replacing the Decimal schema drops constraints on older Pydantic versions.
-            if parameter_info.parser is None and not has_range:
+            if parameter_info.parser is None and not parameter_info.has_number_range:
                 return TypeAdapter(annotation)
             return _build_decimal_adapter(metadata, parameter_info)
 
@@ -119,8 +118,8 @@ def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter
         schema = GetPydanticSchema(
             lambda source, _: build_adapter(source, parameter_info).core_schema
         )
-        if has_range:
-            # Keep Field(ge=..., le=...) from overwriting Typer's range on the same schema.
+        if parameter_info.has_number_range:
+            # Keep Field() from overwriting Typer's range on the same schema.
             metadata.insert(0, AfterValidator(lambda value: value))
         annotated_type: Any = Annotated[base, schema, *metadata]
         return TypeAdapter(annotated_type)
@@ -166,9 +165,7 @@ def build_leaf_adapter(
             return parser(value)
 
         parsed_type: Any = Any
-        if is_number_type(annotation) and (
-            parameter_info.min is not None or parameter_info.max is not None
-        ):
+        if is_number_type(annotation) and parameter_info.has_number_range:
             parsed_type = _number_type(annotation, parameter_info) | None
         return TypeAdapter(Annotated[parsed_type, BeforeValidator(parse)])
 
@@ -278,8 +275,16 @@ def _number_type(number_class: type[Any], parameter_info: ParameterInfo) -> Any:
             return value
 
         value_type = Annotated[value_type, AfterValidator(clamp_number)]
-    elif min is not None or max is not None:
-        value_type = Annotated[value_type, Field(ge=min, le=max)]
+    elif parameter_info.has_number_range:
+        value_type = Annotated[
+            value_type,
+            Field(
+                gt=bound(parameter_info.gt),
+                ge=min,
+                lt=bound(parameter_info.lt),
+                le=max,
+            ),
+        ]
     return value_type
 
 

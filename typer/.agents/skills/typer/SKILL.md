@@ -211,6 +211,12 @@ Use `list[str]` or `tuple[str, ...]` to keep the order and duplicates. Use `set[
 
 Use `tuple[str, int]` to pass two values with one option, as in `--user Rick 50`. Use `list[tuple[str, int]]` to repeat that option, as in `--user Rick 50 --user Morty 3`.
 
+## Numeric validation
+
+Use `ge` and `le` for inclusive limits and `gt` and `lt` for exclusive limits in `typer.Argument()` and `typer.Option()`. Typer shows these limits in `--help`.
+
+Only use `clamp=True` with inclusive limits.
+
 ## Rich
 
 By default, Rich can be used with its custom markup syntax to set colors and styles, e.g.

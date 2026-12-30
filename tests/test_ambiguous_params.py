@@ -19,6 +19,12 @@ def test_conflicting_number_bounds(param):
         param(ge=0, min=1)
     with pytest.raises(TypeError, match="Cannot specify both `le` and `max`"):
         param(le=1, max=0)
+    with pytest.raises(TypeError, match="Cannot use `gt` with `ge` or `min`"):
+        param(gt=0, ge=1)
+    with pytest.raises(TypeError, match="Cannot use `lt` with `le` or `max`"):
+        param(lt=1, le=0)
+    with pytest.raises(TypeError, match="Cannot use `clamp` with `gt` or `lt`"):
+        param(gt=0, clamp=True)
 
 
 def test_forbid_default_value_in_annotated_argument():
