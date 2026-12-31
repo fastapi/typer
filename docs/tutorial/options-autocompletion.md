@@ -50,7 +50,7 @@ Right now we get completion for the *CLI option* names, but not for the values.
 
 We can provide completion for the values creating an `autocompletion` function, similar to the `callback` functions from [CLI Option Callback and Context](./options/callback-and-context.md):
 
-{* docs_src/options_autocompletion/tutorial002.py hl[6:7,16] *}
+{* docs_src/options_autocompletion/tutorial002.py hl[6:7,18] *}
 
 We return a `list` of strings from the `complete_name()` function.
 
@@ -193,7 +193,7 @@ So, for now, take this as a sneak peek 😉.
 
 For this we use a `list` of `str`:
 
-{* docs_src/options_autocompletion/tutorial006.py hl[8:13] *}
+{* docs_src/options_autocompletion/tutorial006.py hl[8:16] *}
 
 And then we can use it like:
 

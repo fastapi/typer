@@ -24,7 +24,7 @@ app = typer.Typer()
 @app.command()
 def main(
     name: list[str] = typer.Option(
-        ["World"], help="The name to say hi to.", autocompletion=complete_name
+        ["World"], description="The name to say hi to.", autocompletion=complete_name
     ),
 ):
     for n in name:

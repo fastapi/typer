@@ -8,7 +8,7 @@ app = typer.Typer()
 @app.command()
 def main(
     name: Annotated[
-        str, typer.Argument(help="Who to greet", show_default=False)
+        str, typer.Argument(description="Who to greet", show_default=False)
     ] = "World",
 ):
     """

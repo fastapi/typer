@@ -100,7 +100,7 @@ def prepare(
         BumpType,
         typer.Argument(
             envvar="PREPARE_RELEASE_BUMP",
-            help="The release bump to make: major, minor, or patch.",
+            description="The release bump to make: major, minor, or patch.",
         ),
     ],
     version_file: Annotated[
@@ -112,7 +112,7 @@ def prepare(
             dir_okay=False,
             readable=True,
             writable=True,
-            help="Path to the Python file containing the __version__ assignment.",
+            description="Path to the Python file containing the __version__ assignment.",
         ),
     ],
     release_notes_file: Annotated[
@@ -124,7 +124,7 @@ def prepare(
             dir_okay=False,
             readable=True,
             writable=True,
-            help="Path to the release notes Markdown file.",
+            description="Path to the release notes Markdown file.",
         ),
     ],
     release_date: Annotated[
@@ -132,7 +132,7 @@ def prepare(
         typer.Option(
             "--date",
             envvar="PREPARE_RELEASE_DATE",
-            help="Release date in YYYY-MM-DD format. Defaults to today.",
+            description="Release date in YYYY-MM-DD format. Defaults to today.",
         ),
     ] = date.today().isoformat(),
 ) -> None:
@@ -166,7 +166,7 @@ def current_version(
             file_okay=True,
             dir_okay=False,
             readable=True,
-            help="Path to the Python file containing the __version__ assignment.",
+            description="Path to the Python file containing the __version__ assignment.",
         ),
     ],
 ) -> None:
@@ -183,7 +183,7 @@ def release_notes(
             file_okay=True,
             dir_okay=False,
             readable=True,
-            help="Path to the Python file containing the __version__ assignment.",
+            description="Path to the Python file containing the __version__ assignment.",
         ),
     ],
     release_notes_file: Annotated[
@@ -194,7 +194,7 @@ def release_notes(
             file_okay=True,
             dir_okay=False,
             readable=True,
-            help="Path to the release notes Markdown file.",
+            description="Path to the release notes Markdown file.",
         ),
     ],
 ) -> None:

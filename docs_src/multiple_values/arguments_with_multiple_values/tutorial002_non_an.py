@@ -6,7 +6,7 @@ app = typer.Typer()
 @app.command()
 def main(
     names: tuple[str, str, str] = typer.Argument(
-        ("Harry", "Hermione", "Ron"), help="Select 3 characters to play with"
+        ("Harry", "Hermione", "Ron"), description="Select 3 characters to play with"
     ),
 ):
     for name in names:

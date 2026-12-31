@@ -6,7 +6,7 @@ app = typer.Typer(rich_markup_mode="rich")
 @app.command()
 def create(
     username: str = typer.Argument(
-        ..., help="The username to be [green]created[/green]"
+        ..., description="The username to be [green]created[/green]"
     ),
 ):
     """
@@ -19,9 +19,11 @@ def create(
 
 @app.command(help="[bold red]Delete[/bold red] a user with [italic]username[/italic].")
 def delete(
-    username: str = typer.Argument(..., help="The username to be [red]deleted[/red]"),
+    username: str = typer.Argument(
+        ..., description="The username to be [red]deleted[/red]"
+    ),
     force: bool = typer.Option(
-        False, help="Force the [bold red]deletion[/bold red] :boom:"
+        False, description="Force the [bold red]deletion[/bold red] :boom:"
     ),
 ):
     """

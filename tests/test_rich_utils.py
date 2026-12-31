@@ -164,8 +164,10 @@ def test_make_rich_text_with_typer_style_in_help():
 
     @app.command()
     def example(
-        a: str = typer.Option(help="This is A"),
-        b: str = typer.Option(help=f"This is {typer.style('B', underline=True)}"),
+        a: str = typer.Option(description="This is A"),
+        b: str = typer.Option(
+            description=f"This is {typer.style('B', underline=True)}"
+        ),
     ):
         """Example command with styled help text."""
         pass  # pragma: no cover
@@ -183,9 +185,11 @@ def test_help_table_alignment_with_styled_text():
 
     @app.command()
     def example(
-        a: str = typer.Option(help="This is A"),
-        b: str = typer.Option(help=f"This is {typer.style('B', underline=True)}"),
-        c: str = typer.Option(help="This is C"),
+        a: str = typer.Option(description="This is A"),
+        b: str = typer.Option(
+            description=f"This is {typer.style('B', underline=True)}"
+        ),
+        c: str = typer.Option(description="This is C"),
     ):
         """Example command with styled help text."""
         pass  # pragma: no cover

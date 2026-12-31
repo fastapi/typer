@@ -7,22 +7,27 @@ app = typer.Typer(rich_markup_mode="rich")
 
 @app.command()
 def create(
-    username: Annotated[str, typer.Argument(help="The username to create")],
+    username: Annotated[str, typer.Argument(description="The username to create")],
     lastname: Annotated[
         str,
         typer.Argument(
-            help="The last name of the new user", rich_help_panel="Secondary Arguments"
+            description="The last name of the new user",
+            rich_help_panel="Secondary Arguments",
         ),
     ] = "",
-    force: Annotated[bool, typer.Option(help="Force the creation of the user")] = False,
+    force: Annotated[
+        bool, typer.Option(description="Force the creation of the user")
+    ] = False,
     age: Annotated[
         int | None,
-        typer.Option(help="The age of the new user", rich_help_panel="Additional Data"),
+        typer.Option(
+            description="The age of the new user", rich_help_panel="Additional Data"
+        ),
     ] = None,
     favorite_color: Annotated[
         str | None,
         typer.Option(
-            help="The favorite color of the new user",
+            description="The favorite color of the new user",
             rich_help_panel="Additional Data",
         ),
     ] = None,

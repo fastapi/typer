@@ -17,7 +17,7 @@ def delete(
     force: bool = typer.Option(
         ...,
         prompt="Are you sure you want to delete the user?",
-        help="Force deletion without confirmation.",
+        description="Force deletion without confirmation.",
     ),
 ):
     """
@@ -36,7 +36,7 @@ def delete_all(
     force: bool = typer.Option(
         ...,
         prompt="Are you sure you want to delete ALL users?",
-        help="Force deletion without confirmation.",
+        description="Force deletion without confirmation.",
     ),
 ):
     """

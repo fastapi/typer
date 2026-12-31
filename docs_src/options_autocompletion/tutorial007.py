@@ -23,7 +23,9 @@ app = typer.Typer()
 def main(
     name: Annotated[
         list[str],
-        typer.Option(help="The name to say hi to.", autocompletion=complete_name),
+        typer.Option(
+            description="The name to say hi to.", autocompletion=complete_name
+        ),
     ] = ["World"],
 ):
     for n in name:

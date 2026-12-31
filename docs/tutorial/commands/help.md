@@ -208,7 +208,7 @@ If there are multiple close matches, Typer will suggest them all. This feature u
 
 ## Rich Markdown and Markup
 
-Typer installs **Rich** to allow for more formatting in the docstrings and the `help` parameter for *CLI arguments* and *CLI options*. You will see more about it below. 👇
+Typer installs **Rich** to allow for more formatting in the docstrings and the `description` parameter for *CLI arguments* and *CLI options*. You will see more about it below. 👇
 
 /// note
 
@@ -282,7 +282,7 @@ $ uv run python main.py delete --help
 
 If you set `rich_markup_mode="markdown"` when creating the `typer.Typer()` app, you will be able to use Markdown in the docstring:
 
-{* docs_src/commands/help/tutorial005.py hl[5,10,13:21,26,28:29] *}
+{* docs_src/commands/help/tutorial005.py hl[5,11,15:23,28,31,34] *}
 
 With that, you can use Markdown to format the text in the docstring for the command `create`, make the word "`create`" bold, show a list of items, and even use an [emoji](https://rich.readthedocs.io/en/stable/markup.html#emoji).
 
@@ -397,7 +397,7 @@ The same way, you can configure the panels for *CLI arguments* and *CLI options*
 
 And of course, in the same application you can also set the `rich_help_panel` for commands.
 
-{* docs_src/commands/help/tutorial007.py hl[14,20,26,36] *}
+{* docs_src/commands/help/tutorial007.py hl[15,24,31,41] *}
 
 Then if you run the application you will see all the *CLI parameters* in their respective panels.
 

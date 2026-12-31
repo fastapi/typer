@@ -67,14 +67,14 @@ def _install_completion_placeholder_function(
         "--install-completion",
         callback=install_callback,
         expose_value=False,
-        help="Install completion for the current shell.",
+        description="Install completion for the current shell.",
     ),
     show_completion: bool = Option(
         None,
         "--show-completion",
         callback=show_callback,
         expose_value=False,
-        help="Show completion for the current shell, to copy it or customize the installation.",
+        description="Show completion for the current shell, to copy it or customize the installation.",
     ),
 ) -> Any:
     pass  # pragma: no cover
@@ -85,13 +85,13 @@ def _install_completion_no_auto_placeholder_function(
         None,
         callback=install_callback,
         expose_value=False,
-        help="Install completion for the specified shell.",
+        description="Install completion for the specified shell.",
     ),
     show_completion: Shells = Option(
         None,
         callback=show_callback,
         expose_value=False,
-        help="Show completion for the specified shell, to copy it or customize the installation.",
+        description="Show completion for the specified shell, to copy it or customize the installation.",
     ),
 ) -> Any:
     pass  # pragma: no cover

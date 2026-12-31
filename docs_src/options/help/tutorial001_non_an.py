@@ -6,8 +6,8 @@ app = typer.Typer()
 @app.command()
 def main(
     name: str,
-    lastname: str = typer.Option("", help="Last name of person to greet."),
-    formal: bool = typer.Option(False, help="Say hi formally."),
+    lastname: str = typer.Option("", description="Last name of person to greet."),
+    formal: bool = typer.Option(False, description="Say hi formally."),
 ):
     """
     Say hi to 'name', optionally with a --lastname.

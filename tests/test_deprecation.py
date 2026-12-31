@@ -18,7 +18,7 @@ def test_deprecation():
                 3.14,
                 is_flag=True,
                 flag_value="42",
-                help="Some wonderful number",
+                description="Some wonderful number",
             ),
         ): ...  # pragma: no cover
 
@@ -42,7 +42,25 @@ def test_parameter_overloads(param):
     assert legacy.__deprecated__
     params = parameters(param)
     assert parameters(legacy) == params
-    assert parameters(current) == [p for p in params if p.name not in {"min", "max"}]
+    assert parameters(current) == [
+        p for p in params if p.name not in {"help", "min", "max"}
+    ]
+
+
+def test_deprecated_help():
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        name: Annotated[str, typer.Argument(help="Who to greet")],
+        formal: Annotated[bool, typer.Option(help="Say hi formally")] = False,
+    ):
+        pass  # pragma: no cover
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "Who to greet" in result.output
+    assert "Say hi formally" in result.output
 
 
 @pytest.mark.parametrize(

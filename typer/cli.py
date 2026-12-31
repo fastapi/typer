@@ -162,12 +162,12 @@ def callback(
     ctx: typer.Context,
     *,
     path_or_module: str = typer.Argument(None, metavar="PATH_OR_MODULE"),
-    app: str = typer.Option(None, help="The typer app object/variable to use."),
-    func: str = typer.Option(None, help="The function to convert to Typer."),
+    app: str = typer.Option(None, description="The typer app object/variable to use."),
+    func: str = typer.Option(None, description="The function to convert to Typer."),
     version: bool = typer.Option(
         False,
         "--version",
-        help="Print version and exit.",
+        description="Print version and exit.",
         callback=print_version,
     ),
 ) -> None:
@@ -278,16 +278,18 @@ def _parse_html(to_parse: bool, input_text: str) -> str:
 @utils_app.command()
 def docs(
     ctx: typer.Context,
-    name: str = typer.Option("", help="The name of the CLI program to use in docs."),
+    name: str = typer.Option(
+        "", description="The name of the CLI program to use in docs."
+    ),
     output: Path | None = typer.Option(
         None,
-        help="An output file to write docs to, like README.md.",
+        description="An output file to write docs to, like README.md.",
         file_okay=True,
         dir_okay=False,
     ),
     title: str | None = typer.Option(
         None,
-        help="The title for the documentation page. If not provided, the name of "
+        description="The title for the documentation page. If not provided, the name of "
         "the program is used.",
     ),
 ) -> None:

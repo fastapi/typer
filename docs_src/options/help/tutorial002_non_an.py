@@ -6,12 +6,14 @@ app = typer.Typer()
 @app.command()
 def main(
     name: str,
-    lastname: str = typer.Option("", help="Last name of person to greet."),
+    lastname: str = typer.Option("", description="Last name of person to greet."),
     formal: bool = typer.Option(
-        False, help="Say hi formally.", rich_help_panel="Customization and Utils"
+        False, description="Say hi formally.", rich_help_panel="Customization and Utils"
     ),
     debug: bool = typer.Option(
-        False, help="Enable debugging.", rich_help_panel="Customization and Utils"
+        False,
+        description="Enable debugging.",
+        rich_help_panel="Customization and Utils",
     ),
 ):
     """

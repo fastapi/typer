@@ -4,7 +4,7 @@ app = typer.Typer()
 
 
 @app.command()
-def main(name: str = typer.Argument(..., help="The name of the user to greet")):
+def main(name: str = typer.Argument(..., description="The name of the user to greet")):
     """
     Say hi to 'name' very gently, like Dirk.
     """

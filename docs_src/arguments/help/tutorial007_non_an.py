@@ -5,12 +5,12 @@ app = typer.Typer()
 
 @app.command()
 def main(
-    name: str = typer.Argument(..., help="Who to greet"),
+    name: str = typer.Argument(..., description="Who to greet"),
     lastname: str = typer.Argument(
-        "", help="The last name", rich_help_panel="Secondary Arguments"
+        "", description="The last name", rich_help_panel="Secondary Arguments"
     ),
     age: str = typer.Argument(
-        "", help="The user's age", rich_help_panel="Secondary Arguments"
+        "", description="The user's age", rich_help_panel="Secondary Arguments"
     ),
 ):
     """

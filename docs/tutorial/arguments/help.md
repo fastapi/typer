@@ -8,13 +8,13 @@ Here's how that last example looked like:
 
 Now that you also know how to use `typer.Argument()`, let's use it to add documentation specific for a *CLI argument*.
 
-## Add a `help` text for a *CLI argument*
+## Add a description for a *CLI argument*
 
-You can use the `help` parameter to add a help text for a *CLI argument*:
+You can use `description` in `typer.Argument()` to explain what a *CLI argument* is for.
 
-{* docs_src/arguments/help/tutorial001.py hl[9] *}
+{* docs_src/arguments/help/tutorial001.py hl[10] *}
 
-And it will be used in the automatic `--help` option:
+Typer shows the description when you use `--help`.
 
 <div class="termy">
 
@@ -33,11 +33,19 @@ Options:
 
 </div>
 
+/// note
+
+Typer 0.36.0 added `description` and deprecated `help` in `typer.Argument()`.
+
+If you need to support older versions of Typer, you can still use `help`.
+
+///
+
 ## Combine help text and docstrings
 
-And of course, you can also combine that `help` with the <abbr title="a multi-line string as the first expression inside a function (not assigned to any variable) used for documentation">docstring</abbr>:
+You can also combine the argument's `description` with the function's docstring.
 
-{* docs_src/arguments/help/tutorial002.py hl[9:12] *}
+{* docs_src/arguments/help/tutorial002.py hl[10,12:14] *}
 
 And the `--help` option will combine all the information:
 
@@ -187,7 +195,7 @@ You might want to show the help information for *CLI arguments* in different pan
 
 If you have installed Rich as described in the docs for [Printing and Colors](../printing.md), you can set the `rich_help_panel` parameter to the name of the panel where you want this *CLI argument* to be shown:
 
-{* docs_src/arguments/help/tutorial007.py hl[12,16] *}
+{* docs_src/arguments/help/tutorial007.py hl[14,20] *}
 
 Then, if you check the `--help` option, you will see a default panel named "`Arguments`" for the *CLI arguments* that don't have a custom `rich_help_panel`.
 
@@ -220,7 +228,7 @@ In this example we have a custom *CLI arguments* panel named "`Secondary Argumen
 
 ## Help with style using Rich
 
-In a future section you will see how to use custom markup in the `help` for *CLI arguments* when reading about [Commands - Command Help](../commands/help.md#rich-markdown-and-markup).
+In a future section you will see how to use custom markup in the `description` for *CLI arguments* when reading about [Commands - Command Help](../commands/help.md#rich-markdown-and-markup).
 
 If you are in a hurry you can jump there, but otherwise, it would be better to continue reading here and following the tutorial in order.
 
@@ -260,7 +268,7 @@ But it won't show up in the main help text under the `Arguments` section.
 
 ### Help text for *CLI arguments*
 
-**Typer supports `help` for *CLI arguments*** to make it easier to have consistent help texts with a consistent format for your CLI programs. 🎨
+**Typer supports help text for *CLI arguments*** so you can document them the same way as *CLI options*. 🎨
 
 This is also to help you create CLI programs that are ✨ awesome ✨ *by default*. With very little code.
 

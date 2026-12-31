@@ -8,8 +8,10 @@ app = typer.Typer()
 @app.command()
 def main(
     name: str,
-    lastname: Annotated[str, typer.Option(help="Last name of person to greet.")] = "",
-    formal: Annotated[bool, typer.Option(help="Say hi formally.")] = False,
+    lastname: Annotated[
+        str, typer.Option(description="Last name of person to greet.")
+    ] = "",
+    formal: Annotated[bool, typer.Option(description="Say hi formally.")] = False,
 ):
     """
     Say hi to 'name', optionally with a --lastname.

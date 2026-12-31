@@ -14,6 +14,12 @@ runner = CliRunner()
 
 
 @pytest.mark.parametrize("param", [typer.Argument, typer.Option])
+def test_conflicting_description_and_help(param):
+    with pytest.raises(TypeError, match="Cannot specify both `description` and `help`"):
+        param(description="", help="Who to greet")
+
+
+@pytest.mark.parametrize("param", [typer.Argument, typer.Option])
 def test_conflicting_number_bounds(param):
     with pytest.raises(TypeError, match="Cannot specify both `ge` and `min`"):
         param(ge=0, min=1)

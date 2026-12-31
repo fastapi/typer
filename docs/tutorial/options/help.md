@@ -1,30 +1,18 @@
 # CLI Options with Help
 
-You already saw how to add a help text for *CLI arguments* with the `help` parameter.
+Just like with *CLI arguments*, you can use `description` in `typer.Option()` to add help text for a *CLI option*.
 
-Let's now do the same for *CLI options*:
+{* docs_src/options/help/tutorial001.py hl[11:14] *}
 
-{* docs_src/options/help/tutorial001.py hl[11:12] *}
+/// note
 
-The same way as with `typer.Argument()`, we can put `typer.Option()` inside of `Annotated`.
+Typer 0.36.0 added `description` and deprecated `help` in `typer.Option()`.
 
-We can then pass the `help` keyword parameter:
+If you need to support older versions of Typer, you can still use `help`.
 
-```Python
-lastname: Annotated[str, typer.Option(help="this option does this and that")] = ""
-```
+///
 
-...to create the help for that *CLI option*.
-
-The same way as with `typer.Argument()`, **Typer** also supports the old style using the function parameter default value:
-
-```Python
-lastname: str = typer.Option(default="", help="this option does this and that")
-```
-
-Copy that example from above to a file `main.py`.
-
-Test it:
+Copy the example to `main.py` and check the help text.
 
 <div class="termy">
 
@@ -56,7 +44,7 @@ The same as with *CLI arguments*, you can put the help for some *CLI options* in
 
 Using Rich, you can set the `rich_help_panel` parameter to the name of the panel you want for each *CLI option*:
 
-{* docs_src/options/help/tutorial002.py hl[15,21] *}
+{* docs_src/options/help/tutorial002.py hl[17,23] *}
 
 Now, when you check the `--help` option, you will see a default panel named "`Options`" for the *CLI options* that don't have a custom `rich_help_panel`.
 
@@ -93,7 +81,7 @@ Here we have a custom *CLI options* panel named "`Customization and Utils`".
 
 ## Help with style using Rich
 
-In a future section you will see how to use custom markup in the `help` for *CLI options* when reading about [Commands - Command Help](../commands/help.md#rich-markdown-and-markup).
+In a future section you will see how to use custom markup in the `description` for *CLI options* when reading about [Commands - Command Help](../commands/help.md#rich-markdown-and-markup).
 
 If you are in a hurry you can jump there, but otherwise, it would be better to continue reading here and following the tutorial in order.
 

@@ -57,7 +57,7 @@ Just like a `list`, a tuple keeps the order of the values, including duplicates.
 
 If you want a specific number of values and types, you can use a tuple, and it can even have default values:
 
-{* docs_src/multiple_values/arguments_with_multiple_values/tutorial002.py hl[10:12] *}
+{* docs_src/multiple_values/arguments_with_multiple_values/tutorial002.py hl[10:13] *}
 
 Check it:
 

@@ -9,11 +9,13 @@ app = typer.Typer(rich_markup_mode="rich")
 def hello(
     user_1: Annotated[
         str,
-        typer.Argument(help="The [bold]cool[/bold] name of the [green]user[/green]"),
+        typer.Argument(
+            description="The [bold]cool[/bold] name of the [green]user[/green]"
+        ),
     ],
-    user_2: Annotated[str, typer.Argument(help="The world")] = "The World",
+    user_2: Annotated[str, typer.Argument(description="The world")] = "The World",
     force: Annotated[
-        bool, typer.Option(help="Force the welcome [red]message[/red]")
+        bool, typer.Option(description="Force the welcome [red]message[/red]")
     ] = False,
 ):
     print(f"Hello {user_1} and {user_2}")  # pragma: no cover
