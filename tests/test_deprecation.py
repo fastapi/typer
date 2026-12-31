@@ -69,6 +69,8 @@ def test_deprecated_number_bounds(option):
     result = runner.invoke(app, ["11", "--numbers", "-1", "--numbers", "11"])
     assert result.exit_code == 0
     assert result.output == "10 [0, 10]\n"
+
+
 @pytest.mark.parametrize(
     ("use_rich", "expected"),
     [
