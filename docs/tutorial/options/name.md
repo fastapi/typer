@@ -177,7 +177,7 @@ You can pass *positional* arguments to `typer.Option()` to define the *CLI optio
 
 Remember the *positional* function arguments are those that don't have a keyword.
 
-All the other function arguments/parameters you pass to `typer.Option()` like `prompt=True` and `help="This option blah, blah"` require the keyword.
+Use keywords for the other parameters of `typer.Option()`, like `prompt=True` and `description="Who to greet"`.
 
 ///
 

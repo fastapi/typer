@@ -133,7 +133,7 @@ def test_format_long_help_option() -> None:
         very_long: str = typer.Option(
             ...,
             "--this-is-a-very-very-very-long-option-name",
-            help="Description is rendered in the next line for long option labels.",
+            description="Description is rendered in the next line for long option labels.",
         ),
     ) -> None:
         pass  # pragma: no cover

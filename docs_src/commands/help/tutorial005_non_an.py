@@ -4,7 +4,9 @@ app = typer.Typer(rich_markup_mode="markdown")
 
 
 @app.command()
-def create(username: str = typer.Argument(..., help="The username to be **created**")):
+def create(
+    username: str = typer.Argument(..., description="The username to be **created**"),
+):
     """
     **Create** a new *shiny* user. :sparkles:
 
@@ -21,8 +23,8 @@ def create(username: str = typer.Argument(..., help="The username to be **create
 
 @app.command(help="**Delete** a user with *username*.")
 def delete(
-    username: str = typer.Argument(..., help="The username to be **deleted**"),
-    force: bool = typer.Option(False, help="Force the **deletion** :boom:"),
+    username: str = typer.Argument(..., description="The username to be **deleted**"),
+    force: bool = typer.Option(False, description="Force the **deletion** :boom:"),
 ):
     """
     Some internal utility function to delete.

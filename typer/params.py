@@ -14,6 +14,14 @@ else:
     from typing_extensions import deprecated
 
 
+def _get_help(*, description: str | None, help: str | None) -> str | None:
+    if description is not None and help is not None:
+        raise TypeError(
+            "Cannot specify both `description` and `help`. Use `description` instead."
+        )
+    return description if description is not None else help
+
+
 def _get_inclusive_bounds(
     *,
     gt: int | float | None,
@@ -65,7 +73,7 @@ def Option(
     flag_value: Any | None = None,
     count: bool = False,
     allow_from_autoenv: bool = True,
-    help: str | None = None,
+    description: str | None = None,
     hidden: bool = False,
     show_choices: bool = True,
     show_envvar: bool = True,
@@ -97,7 +105,10 @@ def Option(
 
 
 @overload
-@deprecated("Use `ge` instead of `min` and `le` instead of `max`.", category=None)
+@deprecated(
+    "Use `description` instead of `help`, `ge` instead of `min`, and `le` instead of `max`.",
+    category=None,
+)
 def Option(
     default: Any | None = ...,
     *param_decls: str,
@@ -123,7 +134,10 @@ def Option(
     flag_value: Any | None = None,
     count: bool = False,
     allow_from_autoenv: bool = True,
-    help: str | None = None,
+    description: str | None = None,
+    help: Annotated[
+        str | None, deprecated("Deprecated. Use `description` instead.")
+    ] = None,
     hidden: bool = False,
     show_choices: bool = True,
     show_envvar: bool = True,
@@ -491,22 +505,26 @@ def Option(
             """
         ),
     ] = True,
-    help: Annotated[
+    description: Annotated[
         str | None,
         Doc(
             """
-            Help text for this CLI Option.
-            See [the tutorial about CLI Options with help](https://typer.tiangolo.com/tutorial/options/help/) for more dedails.
+            Description of this CLI option, shown in `--help`.
+            See [the tutorial about CLI Options with help](https://typer.tiangolo.com/tutorial/options/help/) for more details.
 
             **Example**
 
             ```python
             @app.command()
-            def greet(name: Annotated[str, typer.Option(help="Person to greet")] = "Deadpool"):
+            def greet(name: Annotated[str, typer.Option(description="Person to greet")] = "Deadpool"):
                 print(f"Hello {name}")
             ```
             """
         ),
+    ] = None,
+    help: Annotated[
+        str | None,
+        deprecated("Deprecated. Use `description` instead."),
     ] = None,
     hidden: Annotated[
         bool,
@@ -936,8 +954,8 @@ def Option(
             ```python
             @app.command()
             def main(
-                name: Annotated[str, typer.Argument(help="Who to greet")],
-                age: Annotated[str, typer.Option(help="Their age", rich_help_panel="Data")],
+                name: Annotated[str, typer.Argument(description="Who to greet")],
+                age: Annotated[str, typer.Option(description="Their age", rich_help_panel="Data")],
             ):
                 print(f"Hello {name} of age {age}")
             ```
@@ -992,7 +1010,7 @@ def Option(
         flag_value=flag_value,
         count=count,
         allow_from_autoenv=allow_from_autoenv,
-        help=help,
+        help=_get_help(description=description, help=help),
         hidden=hidden,
         show_choices=show_choices,
         show_envvar=show_envvar,
@@ -1050,7 +1068,7 @@ def Argument(
     show_default: bool | str = True,
     show_choices: bool = True,
     show_envvar: bool = True,
-    help: str | None = None,
+    description: str | None = None,
     hidden: bool = False,
     case_sensitive: bool = True,
     min_length: int | None = None,
@@ -1080,7 +1098,10 @@ def Argument(
 
 
 @overload
-@deprecated("Use `ge` instead of `min` and `le` instead of `max`.", category=None)
+@deprecated(
+    "Use `description` instead of `help`, `ge` instead of `min`, and `le` instead of `max`.",
+    category=None,
+)
 def Argument(
     default: Any | None = ...,
     *,
@@ -1100,7 +1121,10 @@ def Argument(
     show_default: bool | str = True,
     show_choices: bool = True,
     show_envvar: bool = True,
-    help: str | None = None,
+    description: str | None = None,
+    help: Annotated[
+        str | None, deprecated("Deprecated. Use `description` instead.")
+    ] = None,
     hidden: bool = False,
     case_sensitive: bool = True,
     min_length: int | None = None,
@@ -1364,22 +1388,26 @@ def Argument(
             """
         ),
     ] = True,
-    help: Annotated[
+    description: Annotated[
         str | None,
         Doc(
             """
-            Help text for this CLI Argument.
-            See [the tutorial about CLI Arguments with help](https://typer.tiangolo.com/tutorial/arguments/help/) for more dedails.
+            Description of this CLI argument, shown in `--help`.
+            See [the tutorial about CLI Arguments with help](https://typer.tiangolo.com/tutorial/arguments/help/) for more details.
 
             **Example**
 
             ```python
             @app.command()
-            def greet(name: Annotated[str, typer.Argument(help="Person to greet")]):
+            def greet(name: Annotated[str, typer.Argument(description="Person to greet")]):
                 print(f"Hello {name}")
             ```
             """
         ),
+    ] = None,
+    help: Annotated[
+        str | None,
+        deprecated("Deprecated. Use `description` instead."),
     ] = None,
     hidden: Annotated[
         bool,
@@ -1781,8 +1809,8 @@ def Argument(
             ```python
             @app.command()
             def main(
-                name: Annotated[str, typer.Argument(help="Who to greet")],
-                age: Annotated[str, typer.Option(help="Their age", rich_help_panel="Data")],
+                name: Annotated[str, typer.Argument(description="Who to greet")],
+                age: Annotated[str, typer.Option(description="Their age", rich_help_panel="Data")],
             ):
                 print(f"Hello {name} of age {age}")
             ```
@@ -1828,7 +1856,7 @@ def Argument(
         show_default=show_default,
         show_choices=show_choices,
         show_envvar=show_envvar,
-        help=help,
+        help=_get_help(description=description, help=help),
         hidden=hidden,
         # Choice
         case_sensitive=case_sensitive,

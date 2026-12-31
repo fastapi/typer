@@ -7,13 +7,18 @@ app = typer.Typer()
 
 @app.command()
 def main(
-    name: Annotated[str, typer.Argument(help="Who to greet")],
+    name: Annotated[str, typer.Argument(description="Who to greet")],
     lastname: Annotated[
-        str, typer.Argument(help="The last name", rich_help_panel="Secondary Arguments")
+        str,
+        typer.Argument(
+            description="The last name", rich_help_panel="Secondary Arguments"
+        ),
     ] = "",
     age: Annotated[
         str,
-        typer.Argument(help="The user's age", rich_help_panel="Secondary Arguments"),
+        typer.Argument(
+            description="The user's age", rich_help_panel="Secondary Arguments"
+        ),
     ] = "",
 ):
     """

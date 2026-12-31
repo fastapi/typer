@@ -10,7 +10,7 @@ def main(
     name: Annotated[
         str,
         typer.Argument(
-            help="Who to greet", show_default="Deadpoolio the amazing's name"
+            description="Who to greet", show_default="Deadpoolio the amazing's name"
         ),
     ] = "Wade Wilson",
 ):

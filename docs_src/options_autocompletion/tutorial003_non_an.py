@@ -17,7 +17,7 @@ app = typer.Typer()
 @app.command()
 def main(
     name: str = typer.Option(
-        "World", help="The name to say hi to.", autocompletion=complete_name
+        "World", description="The name to say hi to.", autocompletion=complete_name
     ),
 ):
     print(f"Hello {name}")

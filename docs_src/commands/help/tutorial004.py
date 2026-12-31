@@ -8,7 +8,7 @@ app = typer.Typer(rich_markup_mode="rich")
 @app.command()
 def create(
     username: Annotated[
-        str, typer.Argument(help="The username to be [green]created[/green]")
+        str, typer.Argument(description="The username to be [green]created[/green]")
     ],
 ):
     """
@@ -22,10 +22,10 @@ def create(
 @app.command(help="[bold red]Delete[/bold red] a user with [italic]username[/italic].")
 def delete(
     username: Annotated[
-        str, typer.Argument(help="The username to be [red]deleted[/red]")
+        str, typer.Argument(description="The username to be [red]deleted[/red]")
     ],
     force: Annotated[
-        bool, typer.Option(help="Force the [bold red]deletion[/bold red] :boom:")
+        bool, typer.Option(description="Force the [bold red]deletion[/bold red] :boom:")
     ] = False,
 ):
     """

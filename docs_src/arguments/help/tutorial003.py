@@ -6,7 +6,7 @@ app = typer.Typer()
 
 
 @app.command()
-def main(name: Annotated[str, typer.Argument(help="Who to greet")] = "World"):
+def main(name: Annotated[str, typer.Argument(description="Who to greet")] = "World"):
     """
     Say hi to 'name' very gently, like Dirk.
     """

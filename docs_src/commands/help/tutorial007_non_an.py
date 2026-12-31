@@ -5,17 +5,19 @@ app = typer.Typer(rich_markup_mode="rich")
 
 @app.command()
 def create(
-    username: str = typer.Argument(..., help="The username to create"),
+    username: str = typer.Argument(..., description="The username to create"),
     lastname: str = typer.Argument(
-        "", help="The last name of the new user", rich_help_panel="Secondary Arguments"
+        "",
+        description="The last name of the new user",
+        rich_help_panel="Secondary Arguments",
     ),
-    force: bool = typer.Option(False, help="Force the creation of the user"),
+    force: bool = typer.Option(False, description="Force the creation of the user"),
     age: int | None = typer.Option(
-        None, help="The age of the new user", rich_help_panel="Additional Data"
+        None, description="The age of the new user", rich_help_panel="Additional Data"
     ),
     favorite_color: str | None = typer.Option(
         None,
-        help="The favorite color of the new user",
+        description="The favorite color of the new user",
         rich_help_panel="Additional Data",
     ),
 ):

@@ -6,7 +6,9 @@ app = typer.Typer()
 @app.command()
 def main(
     name: str = typer.Argument(
-        "Wade Wilson", help="Who to greet", show_default="Deadpoolio the amazing's name"
+        "Wade Wilson",
+        description="Who to greet",
+        show_default="Deadpoolio the amazing's name",
     ),
 ):
     print(f"Hello {name}")

@@ -208,7 +208,7 @@ If there are multiple close matches, Typer will suggest them all. This feature u
 
 ## Rich Markdown and Markup
 
-Typer installs **Rich** to allow for more formatting in the docstrings and the `help` parameter for *CLI arguments* and *CLI options*. You will see more about it below. 👇
+Typer installs **Rich** to allow for more formatting in the docstrings and the `description` parameter for *CLI arguments* and *CLI options*. You will see more about it below. 👇
 
 /// note
 
@@ -219,15 +219,15 @@ Alternatively, you can disable it globally using an environmental variable `TYPE
 
 ### Rich Markup
 
-If you set `rich_markup_mode="rich"` when creating the `typer.Typer()` app (which is the default), you will be able to use [Rich Console Markup](https://rich.readthedocs.io/en/stable/markup.html) in the docstring, and even in the help for the *CLI arguments* and options:
+By default, `typer.Typer()` uses `rich_markup_mode="rich"`. You can use [Rich Console Markup](https://rich.readthedocs.io/en/stable/markup.html) in the docstring and in the descriptions of *CLI arguments* and *CLI options*.
 
 {* docs_src/commands/help/tutorial004.py hl[5,11,15:17,22,25,28] *}
 
 With that, you can use [Rich Console Markup](https://rich.readthedocs.io/en/stable/markup.html) to format the text in the docstring for the command `create`, make the word "`create`" bold and green, and even use an [emoji](https://rich.readthedocs.io/en/stable/markup.html#emoji).
 
-You can also use markup in the help for the `username` CLI Argument.
+You can also use markup in the description of the `username` *CLI argument*.
 
-And the same as before, the help text overwritten for the command `delete` can also use Rich Markup, the same in the CLI Argument and CLI Option.
+For `delete`, you can use Rich Markup in the command's help text and in the descriptions of `username` and `--force`.
 
 If you run the program and check the help, you will see that **Typer** uses **Rich** internally to format the help.
 
@@ -282,7 +282,7 @@ $ uv run python main.py delete --help
 
 If you set `rich_markup_mode="markdown"` when creating the `typer.Typer()` app, you will be able to use Markdown in the docstring:
 
-{* docs_src/commands/help/tutorial005.py hl[5,10,13:21,26,28:29] *}
+{* docs_src/commands/help/tutorial005.py hl[5,11,15:23,28,31,34] *}
 
 With that, you can use Markdown to format the text in the docstring for the command `create`, make the word "`create`" bold, show a list of items, and even use an [emoji](https://rich.readthedocs.io/en/stable/markup.html#emoji).
 
@@ -397,7 +397,7 @@ The same way, you can configure the panels for *CLI arguments* and *CLI options*
 
 And of course, in the same application you can also set the `rich_help_panel` for commands.
 
-{* docs_src/commands/help/tutorial007.py hl[14,20,26,36] *}
+{* docs_src/commands/help/tutorial007.py hl[15,24,31,41] *}
 
 Then if you run the application you will see all the *CLI parameters* in their respective panels.
 

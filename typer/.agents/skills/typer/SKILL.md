@@ -211,6 +211,10 @@ Use `list[str]` or `tuple[str, ...]` to keep the order and duplicates. Use `set[
 
 Use `tuple[str, int]` to pass two values with one option, as in `--user Rick 50`. Use `list[tuple[str, int]]` to repeat that option, as in `--user Rick 50 --user Morty 3`.
 
+## Parameter descriptions
+
+Use `description` in `typer.Argument()` and `typer.Option()` for the text shown in `--help`. Keep using `help` for apps and commands.
+
 ## Numeric validation
 
 Use `ge` and `le` for inclusive limits and `gt` and `lt` for exclusive limits in `typer.Argument()` and `typer.Option()`. Typer shows these limits in `--help`.
@@ -233,7 +237,7 @@ from rich import print
 print("[bold red]Alert![/bold red] [green]Portal gun[/green] shooting! :boom:")
 ```
 
-Typer supports using Rich formatting in the docstrings and the help messages of CLI arguments and CLI options.
+You can use Rich formatting in docstrings and in the descriptions of CLI arguments and options.
 
 
 ```python
@@ -247,7 +251,7 @@ app = typer.Typer(rich_markup_mode="rich")
 @app.command()
 def create(
     username: Annotated[
-        str, typer.Argument(help="The username to be [green]created[/green]")
+        str, typer.Argument(description="The username to be [green]created[/green]")
     ],
 ):
     """
@@ -261,7 +265,7 @@ def create(
 @app.command(help="[bold red]Delete[/bold red] a user with [italic]username[/italic].")
 def delete(
     username: Annotated[
-        str, typer.Argument(help="The username to be [red]deleted[/red]")
+        str, typer.Argument(description="The username to be [red]deleted[/red]")
     ],
 ):
     """
@@ -291,7 +295,7 @@ app = typer.Typer(rich_markup_mode="markdown")
 @app.command(help="**Delete** a user with *username*.")
 def delete(
     username: Annotated[
-        str, typer.Argument(help="The username to be **deleted** :boom:")
+        str, typer.Argument(description="The username to be **deleted** :boom:")
     ],
 ):
     print(f"Deleting user: {username}")
