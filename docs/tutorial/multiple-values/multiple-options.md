@@ -90,3 +90,24 @@ Hello Morty
 Neither type keeps the order of the values. Here we use `sorted()` to greet the users in alphabetical order.
 
 You can also use a [tuple with any number of values](arguments-with-multiple-values.md#tuples-with-any-number-of-values), like `tuple[str, ...]`, to keep the order and duplicates.
+
+## Validate the number of items
+
+For a collection like a `list`, `min_length` and `max_length` check how many items it has.
+
+To check the length of each string or apply a `pattern` to it, use Pydantic's `Field()` inside `Annotated` for the item type.
+
+{* docs_src/multiple_values/multiple_options/tutorial004.py hl[8,12] *}
+
+Here, you have to pass at least two users, and each username must have at least three characters.
+
+<div class="termy">
+
+```console
+$ uv run python main.py --user Rick --user Morty
+
+Hello Rick
+Hello Morty
+```
+
+</div>

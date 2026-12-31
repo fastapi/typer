@@ -27,6 +27,17 @@ def test_conflicting_number_bounds(param):
         param(gt=0, clamp=True)
 
 
+def test_pattern_on_collection():
+    app = typer.Typer()
+
+    @app.command()
+    def main(user: Annotated[list[str], typer.Option(pattern="^[a-z]+$")]):
+        pass  # pragma: no cover
+
+    with pytest.raises(TypeError, match="Cannot use `pattern` on a collection"):
+        runner.invoke(app, ["--help"])
+
+
 def test_forbid_default_value_in_annotated_argument():
     app = typer.Typer()
 

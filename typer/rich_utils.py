@@ -88,7 +88,7 @@ DEFAULT_STRING = _("[default: {}]")
 ENVVAR_STRING = _("[env var: {}]")
 REQUIRED_SHORT_STRING = "*"
 REQUIRED_LONG_STRING = _("[required]")
-RANGE_STRING = " [{}]"
+CONSTRAINT_STRING = " [{}]"
 ARGUMENTS_PANEL_TITLE = _("Arguments")
 OPTIONS_PANEL_TITLE = _("Options")
 COMMANDS_PANEL_TITLE = _("Commands")
@@ -396,9 +396,8 @@ def _print_options_panel(
         if display_type_str is not None:
             types_data.append(display_type_str)
 
-        range_str = param._get_number_range_help_str()
-        if range_str:
-            types_data.append(RANGE_STRING.format(range_str))
+        for constraint in param._get_constraint_help():
+            types_data.append(CONSTRAINT_STRING.format(constraint))
 
         # Required asterisk
         required: str | Text = ""

@@ -70,6 +70,9 @@ def Option(
     show_choices: bool = True,
     show_envvar: bool = True,
     case_sensitive: bool = True,
+    min_length: int | None = None,
+    max_length: int | None = None,
+    pattern: str | None = None,
     gt: int | float | None = None,
     ge: int | float | None = None,
     lt: int | float | None = None,
@@ -125,6 +128,9 @@ def Option(
     show_choices: bool = True,
     show_envvar: bool = True,
     case_sensitive: bool = True,
+    min_length: int | None = None,
+    max_length: int | None = None,
+    pattern: str | None = None,
     gt: int | float | None = None,
     ge: int | float | None = None,
     lt: int | float | None = None,
@@ -574,6 +580,19 @@ def Option(
             """
         ),
     ] = True,
+    # Length and pattern
+    min_length: Annotated[
+        int | None,
+        Doc("The minimum number of characters in a string or items in a collection."),
+    ] = None,
+    max_length: Annotated[
+        int | None,
+        Doc("The maximum number of characters in a string or items in a collection."),
+    ] = None,
+    pattern: Annotated[
+        str | None,
+        Doc("A regular expression that the string must match."),
+    ] = None,
     # Numbers
     gt: Annotated[
         int | float | None,
@@ -979,6 +998,10 @@ def Option(
         show_envvar=show_envvar,
         # Choice
         case_sensitive=case_sensitive,
+        # Length and pattern
+        min_length=min_length,
+        max_length=max_length,
+        pattern=pattern,
         # Numbers
         min=min,
         max=max,
@@ -1030,6 +1053,9 @@ def Argument(
     help: str | None = None,
     hidden: bool = False,
     case_sensitive: bool = True,
+    min_length: int | None = None,
+    max_length: int | None = None,
+    pattern: str | None = None,
     gt: int | float | None = None,
     ge: int | float | None = None,
     lt: int | float | None = None,
@@ -1077,6 +1103,9 @@ def Argument(
     help: str | None = None,
     hidden: bool = False,
     case_sensitive: bool = True,
+    min_length: int | None = None,
+    max_length: int | None = None,
+    pattern: str | None = None,
     gt: int | float | None = None,
     ge: int | float | None = None,
     lt: int | float | None = None,
@@ -1396,6 +1425,19 @@ def Argument(
             """
         ),
     ] = True,
+    # Length and pattern
+    min_length: Annotated[
+        int | None,
+        Doc("The minimum number of characters in a string or items in a collection."),
+    ] = None,
+    max_length: Annotated[
+        int | None,
+        Doc("The maximum number of characters in a string or items in a collection."),
+    ] = None,
+    pattern: Annotated[
+        str | None,
+        Doc("A regular expression that the string must match."),
+    ] = None,
     # Numbers
     gt: Annotated[
         int | float | None,
@@ -1790,6 +1832,10 @@ def Argument(
         hidden=hidden,
         # Choice
         case_sensitive=case_sensitive,
+        # Length and pattern
+        min_length=min_length,
+        max_length=max_length,
+        pattern=pattern,
         # Numbers
         min=min,
         max=max,

@@ -164,6 +164,55 @@ def test_nested_annotated():
         assert "greater than 0" in result.output
 
 
+def test_string_constraints_with_validators():
+    from pydantic import AfterValidator, BeforeValidator, StringConstraints
+
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        name: Annotated[
+            str,
+            BeforeValidator(str.lower),
+            StringConstraints(strip_whitespace=True),
+            typer.Argument(min_length=3, max_length=4, pattern="^[a-z]+$"),
+            AfterValidator(str.upper),
+        ],
+    ):
+        print(name)
+
+    result = runner.invoke(app, [" RICK "])
+    assert result.exit_code == 0
+    assert result.stdout == "RICK\n"
+
+    for value, error in [(" A ", "at least 3 characters"), ("R2D2", "match pattern")]:
+        result = runner.invoke(app, [value])
+        assert result.exit_code == 2
+        assert error in result.output
+
+
+@pytest.mark.parametrize("parser", [None, str.strip])
+def test_string_fields(parser):
+    from pydantic import Field
+
+    Username = Annotated[str, Field(min_length=3, pattern="^[a-z]")]
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        name: Annotated[
+            Username,
+            Field(min_length=1, pattern="[0-9]$"),
+            typer.Argument(parser=parser),
+        ],
+    ):
+        print(name)
+
+    assert runner.invoke(app, ["rick1"]).exit_code == 0
+    for value in ["a1", "123", "rick"]:
+        assert runner.invoke(app, [value]).exit_code == 2
+
+
 def test_set_constraints():
     from pydantic import Field, PositiveInt
 
@@ -175,6 +224,44 @@ def test_set_constraints():
 
     assert runner.invoke(app, ["1", "2"]).exit_code == 0
     for args, error in [(["0", "1"], "greater than 0"), (["1", "1"], "at least 2")]:
+        result = runner.invoke(app, args)
+        assert result.exit_code == 2
+        assert error in result.output
+
+
+@pytest.mark.parametrize(("field_min", "option_min"), [(1, 2), (2, 1)])
+def test_collection_length_with_field(field_min, option_min):
+    from pydantic import Field
+
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        user: Annotated[
+            list[str], Field(min_length=field_min), typer.Option(min_length=option_min)
+        ],
+    ):
+        pass  # pragma: no cover
+
+    result = runner.invoke(app, ["--user", "Rick"])
+    assert result.exit_code == 2
+    assert "at least 2" in result.output
+
+
+def test_collection_length_and_item_bounds():
+    app = typer.Typer(rich_markup_mode=None)
+
+    @app.command()
+    def main(numbers: Annotated[set[int], typer.Argument(gt=0, max_length=2)]):
+        assert numbers == {1, 2}
+
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "x>0" in result.output
+    assert "len(x)<=2" in result.output
+
+    assert runner.invoke(app, ["1", "2", "2"]).exit_code == 0
+    for args, error in [(["0"], "greater than 0"), (["1", "2", "3"], "at most 2")]:
         result = runner.invoke(app, args)
         assert result.exit_code == 2
         assert error in result.output

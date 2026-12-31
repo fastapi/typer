@@ -23,7 +23,7 @@ from ._coercion import (
     TypeDescriptor,
     build_runtime_param,
 )
-from ._display import describe_number_range
+from ._display import describe_range
 from ._param_types import choice_as_str, normalize_choice_value
 from ._typing import Literal
 from .exceptions import Abort, Exit
@@ -96,6 +96,28 @@ class _TyperParameter(_click.core.Parameter):
     _runtime_param: RuntimeParam | None
     type_descriptor: TypeDescriptor
     show_choices: bool
+    min: int | float | None
+    max: int | float | None
+
+    def _get_constraint_help(self) -> list[str]:
+        info = self.type_descriptor.parameter_info
+        constraints = []
+        if not (
+            isinstance(self, TyperOption)
+            and self.count
+            and self.min == 0
+            and self.max is None
+            and info.lt is None
+        ):
+            number_range = describe_range(self.min, self.max, info.gt, info.lt)
+            if number_range:
+                constraints.append(number_range)
+        length = describe_range(info.min_length, info.max_length, variable="len(x)")
+        if length:
+            constraints.append(length)
+        if info.pattern is not None:
+            constraints.append(f"pattern: {info.pattern}")
+        return constraints
 
     def get_runtime_param(self) -> RuntimeParam:
         """lazy definition to avoid up-front costs"""
@@ -541,9 +563,7 @@ class TyperArgument(_TyperParameter):
             # Typer override end
             if default_string:
                 extra.append(_("default: {default}").format(default=default_string))
-        range_str = self._get_number_range_help_str()
-        if range_str:
-            extra.append(range_str)
+        extra.extend(self._get_constraint_help())
         if self.required:
             extra.append(_("required"))
         if extra:
@@ -575,10 +595,6 @@ class TyperArgument(_TyperParameter):
 
     def add_to_parser(self, parser: _OptionParser, ctx: _click.Context) -> None:
         parser.add_argument(dest=self.name, nargs=self.nargs, obj=self)
-
-    def _get_number_range_help_str(self) -> str | None:
-        info = self.type_descriptor.parameter_info
-        return describe_number_range(self.min, self.max, info.gt, info.lt)
 
 
 class TyperOption(_TyperParameter):
@@ -954,9 +970,7 @@ class TyperOption(_TyperParameter):
             if default_string:
                 extra.append(_("default: {default}").format(default=default_string))
 
-        range_str = self._get_number_range_help_str()
-        if range_str:
-            extra.append(range_str)
+        extra.extend(self._get_constraint_help())
 
         if self.required:
             extra.append(_("required"))
@@ -985,12 +999,6 @@ class TyperOption(_TyperParameter):
         if self.nargs != 1 and value_display is not None:
             return str(value_display) + "..."
         return value_display
-
-    def _get_number_range_help_str(self) -> str | None:
-        info = self.type_descriptor.parameter_info
-        if self.count and self.min == 0 and self.max is None and info.lt is None:
-            return None
-        return describe_number_range(self.min, self.max, info.gt, info.lt)
 
 
 def _typer_format_options(

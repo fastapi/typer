@@ -413,6 +413,40 @@ def test_custom_parser_range():
     assert "greater than 0" in result.output
 
 
+class Name(str):
+    pass
+
+
+@pytest.mark.parametrize("name_type", [str, Name])
+def test_optional_custom_parser_string(name_type):
+    from pydantic import AfterValidator, BeforeValidator, Field
+
+    app = typer.Typer()
+
+    def parse_name(value: str) -> str | None:
+        return None if value == "auto" else name_type(value)
+
+    @app.command()
+    def main(
+        name: Annotated[
+            name_type | None,
+            BeforeValidator(lambda value: value.strip()),
+            Field(min_length=3),
+            typer.Option(parser=parse_name, pattern="^[a-z]+$"),
+            AfterValidator(lambda value: value or name_type("default")),
+        ] = None,
+    ):
+        assert isinstance(name, name_type)
+        print(name)
+
+    for value, expected in [(" auto ", "default"), (" rick ", "rick")]:
+        result = runner.invoke(app, ["--name", value])
+        assert result.exit_code == 0
+        assert result.stdout == f"{expected}\n"
+    for value in [" a ", "RICK"]:
+        assert runner.invoke(app, ["--name", value]).exit_code == 2
+
+
 @pytest.mark.parametrize("clamp", [False, True])
 def test_optional_custom_parser_range(clamp):
     app = typer.Typer()

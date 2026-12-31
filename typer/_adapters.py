@@ -1,6 +1,6 @@
 import os
 import sys
-from collections.abc import Generator, Sequence
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from decimal import Decimal
@@ -17,6 +17,7 @@ from pydantic import (
     ValidationInfo,
 )
 from pydantic.errors import PydanticSchemaGenerationError
+from pydantic.fields import FieldInfo
 
 from ._click import _compat
 from ._param_types import (
@@ -74,14 +75,28 @@ def try_build_adapter(
     annotation: Any, parameter_info: ParameterInfo
 ) -> TypeAdapter[Any] | None:
     """Build a TypeAdapter when Pydantic can schema-generate the annotation."""
+    # Length and pattern apply to the parameter itself, not its individual items.
+    field = None
+    if (
+        parameter_info.min_length is not None
+        or parameter_info.max_length is not None
+        or parameter_info.pattern is not None
+    ):
+        field = Field(
+            min_length=parameter_info.min_length,
+            max_length=parameter_info.max_length,
+            pattern=parameter_info.pattern,
+        )
     with disabled_pydantic_plugins():
         try:
-            return build_adapter(annotation, parameter_info)
+            return build_adapter(annotation, parameter_info, field)
         except PydanticSchemaGenerationError:
             return None
 
 
-def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter[Any]:
+def build_adapter(
+    annotation: Any, parameter_info: ParameterInfo, field: FieldInfo | None = None
+) -> TypeAdapter[Any]:
     """Build a Pydantic TypeAdapter for a parameter annotation and metadata.
     For collections, call this function recursively for the items.
     Otherwise, delegate to build_leaf_adapter.
@@ -90,6 +105,27 @@ def build_adapter(annotation: Any, parameter_info: ParameterInfo) -> TypeAdapter
         base, *metadata = get_args(annotation)
     else:
         base, metadata = annotation, []
+    parser = parameter_info.parser
+    is_string = base is str or (parser is not None and lenient_issubclass(base, str))
+    if is_string or field is not None:
+        constraints, validators = _split_constraints(metadata)
+        if field is not None and (constraints or parser is not None):
+            # Check the normalized value without overwriting Field() constraints,
+            # converting parser results, or parsing collection items again.
+            value_type: Any = str if is_string else Any
+            validate = TypeAdapter(Annotated[value_type, field]).validate_python
+
+            def check_constraints(value: Any) -> Any:
+                validate(value)
+                return value
+
+            constraints.append(AfterValidator(check_constraints))
+        elif field is not None:
+            constraints.append(field)
+        if is_string:
+            return _build_string_adapter(constraints, validators, parser)
+        metadata = constraints + validators
+
     origin = get_origin(base)
     if is_variadic(base):
         adapter = build_adapter(get_args(base)[0], parameter_info)
@@ -158,16 +194,10 @@ def build_leaf_adapter(
         return _build_file_adapter(annotation, parameter_info)
 
     if parameter_info.parser is not None:
-        parser = parameter_info.parser
-
-        # We need this because Pydantic would otherwise reject a callable class
-        def parse(value: Any) -> Any:
-            return parser(value)
-
         parsed_type: Any = Any
         if is_number_type(annotation) and parameter_info.has_number_range:
-            parsed_type = _number_type(annotation, parameter_info) | None
-        return TypeAdapter(Annotated[parsed_type, BeforeValidator(parse)])
+            parsed_type = _number_type(annotation, parameter_info)
+        return _build_parser_adapter(parameter_info.parser, parsed_type)
 
     if lenient_issubclass(annotation, Enum):
         case_sensitive = parameter_info.case_sensitive
@@ -192,14 +222,38 @@ def build_leaf_adapter(
     if annotation is bool:
         return TypeAdapter(Annotated[bool, BeforeValidator(_parse_cli_bool)])
 
-    if annotation is str:
-        return TypeAdapter(Annotated[str, BeforeValidator(_parse_cli_str)])
-
     # After concrete types: Path, or any fall-through type with path flags
     if routes_to_path(annotation, parameter_info):
         return _build_path_adapter(annotation, parameter_info)
 
     return TypeAdapter(annotation)
+
+
+def _split_constraints(metadata: list[Any]) -> tuple[list[Any], list[Any]]:
+    # Before validators run on the raw input, even if a constraint follows them.
+    # Keep the remaining metadata in order once we reach another validator.
+    constraints: list[Any] = []
+    before: list[Any] = []
+    for index, item in enumerate(metadata):
+        if isinstance(item, BeforeValidator):
+            before.append(item)
+        elif hasattr(item, "__get_pydantic_core_schema__"):
+            return constraints, before + metadata[index:]
+        else:
+            constraints.append(item)
+    return constraints, before
+
+
+def _build_parser_adapter(
+    parser: Callable[[str], Any], parsed_type: Any, *validators: Any
+) -> TypeAdapter[Any]:
+    # Pydantic would otherwise reject a callable class.
+    def parse(value: Any) -> Any:
+        return parser(value)
+
+    return TypeAdapter(
+        Annotated[parsed_type | None, BeforeValidator(parse), *validators]
+    )
 
 
 # DATE #
@@ -222,6 +276,18 @@ def _build_datetime_adapter(formats: Sequence[str] | None) -> TypeAdapter[dateti
 
 
 # STRING / BYTES #
+def _build_string_adapter(
+    constraints: list[Any], validators: list[Any], parser: Callable[[str], Any] | None
+) -> TypeAdapter[Any]:
+    if parser is not None:
+        # Preserve the parser's result instead of converting it to str again.
+        parsed_type: Any = Annotated[Any, *constraints] if constraints else Any
+        return _build_parser_adapter(parser, parsed_type, *validators)
+    # Keep the first field on the string schema and later fields independent.
+    constraints.insert(1, BeforeValidator(_parse_cli_str))
+    return TypeAdapter(Annotated[str, *constraints, *validators])
+
+
 def _parse_cli_str(value: Any) -> str:
     """Coerce a CLI value to str"""
     if value is None:
