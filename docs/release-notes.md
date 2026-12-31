@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.35.0 (2026-12-31)
+
 ### Features
 
 * ✨ Add `min_length`, `max_length` and `pattern` for CLI parameters. PR [#2091](https://github.com/fastapi/typer/pull/2091) by [@tiangolo](https://github.com/tiangolo).
