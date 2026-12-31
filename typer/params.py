@@ -509,7 +509,7 @@ def Option(
         str | None,
         Doc(
             """
-            Help text for this CLI Option.
+            Description of this CLI option, shown in `--help`.
             See [the tutorial about CLI Options with help](https://typer.tiangolo.com/tutorial/options/help/) for more details.
 
             **Example**
@@ -1392,7 +1392,7 @@ def Argument(
         str | None,
         Doc(
             """
-            Help text for this CLI Argument.
+            Description of this CLI argument, shown in `--help`.
             See [the tutorial about CLI Arguments with help](https://typer.tiangolo.com/tutorial/arguments/help/) for more details.
 
             **Example**

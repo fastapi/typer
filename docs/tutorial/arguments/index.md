@@ -1,5 +1,3 @@
 # CLI Arguments
 
-In the next few sections we'll see some ways to modify how *CLI arguments* work.
-
-We'll create optional *CLI arguments*, we'll add integrated help for *CLI arguments*, etc.
+In the next few sections we'll see how to make *CLI arguments* optional and how to add descriptions to them.

@@ -41,7 +41,7 @@ If you need to support older versions of Typer, you can still use `help`.
 
 ///
 
-## Combine help text and docstrings
+## Combine descriptions and docstrings
 
 You can also combine the argument's `description` with the function's docstring.
 
@@ -54,7 +54,7 @@ And the `--help` option will combine all the information:
 ```console
 $ uv run python main.py --help
 
-// Notice that we have the help text from the docstring and also the Arguments 📝
+// Notice the function's docstring and the description of the "name" argument 📝
 Usage: main.py [OPTIONS] {name}
 
   Say hi to 'name' very gently, like Dirk.
@@ -226,7 +226,7 @@ $ uv run python main.py --help
 
 In this example we have a custom *CLI arguments* panel named "`Secondary Arguments`".
 
-## Help with style using Rich
+## Style descriptions with Rich
 
 In a future section you will see how to use custom markup in the `description` for *CLI arguments* when reading about [Commands - Command Help](../commands/help.md#rich-markdown-and-markup).
 
@@ -266,9 +266,9 @@ But it won't show up in the main help text under the `Arguments` section.
 
 ///
 
-### Help text for *CLI arguments*
+### Descriptions for *CLI arguments*
 
-**Typer supports help text for *CLI arguments*** so you can document them the same way as *CLI options*. 🎨
+**Typer supports descriptions for *CLI arguments*** so you can document them the same way as *CLI options*. 🎨
 
 This is also to help you create CLI programs that are ✨ awesome ✨ *by default*. With very little code.
 

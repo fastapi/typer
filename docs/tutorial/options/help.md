@@ -1,6 +1,6 @@
 # CLI Options with Help
 
-Just like with *CLI arguments*, you can use `description` in `typer.Option()` to add help text for a *CLI option*.
+Just like with *CLI arguments*, you can use `description` in `typer.Option()` to explain what a *CLI option* is for.
 
 {* docs_src/options/help/tutorial001.py hl[11:14] *}
 
@@ -33,7 +33,7 @@ Options:
   --formal / --no-formal  Say hi formally.  [default: no-formal]
   --help                  Show this message and exit.
 
-// Now you have a help text for the --lastname and --formal CLI options 🎉
+// Now you can see the descriptions for --lastname and --formal 🎉
 ```
 
 </div>
@@ -79,7 +79,7 @@ $ uv run python main.py --help
 
 Here we have a custom *CLI options* panel named "`Customization and Utils`".
 
-## Help with style using Rich
+## Style descriptions with Rich
 
 In a future section you will see how to use custom markup in the `description` for *CLI options* when reading about [Commands - Command Help](../commands/help.md#rich-markdown-and-markup).
 

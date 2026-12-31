@@ -211,7 +211,7 @@ Use `list[str]` or `tuple[str, ...]` to keep the order and duplicates. Use `set[
 
 Use `tuple[str, int]` to pass two values with one option, as in `--user Rick 50`. Use `list[tuple[str, int]]` to repeat that option, as in `--user Rick 50 --user Morty 3`.
 
-## Help text
+## Parameter descriptions
 
 Use `description` in `typer.Argument()` and `typer.Option()` for the text shown in `--help`. Keep using `help` for apps and commands.
 
@@ -237,7 +237,7 @@ from rich import print
 print("[bold red]Alert![/bold red] [green]Portal gun[/green] shooting! :boom:")
 ```
 
-Typer supports using Rich formatting in the docstrings and the help messages of CLI arguments and CLI options.
+You can use Rich formatting in docstrings and in the descriptions of CLI arguments and options.
 
 
 ```python

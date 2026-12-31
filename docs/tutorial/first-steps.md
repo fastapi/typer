@@ -386,7 +386,7 @@ $ uv run python main.py --help
 
 /// tip
 
-There is another place to document the specific *CLI options* and *CLI arguments* that will show up next to them in the help text as with `--install-completion` or `--help`, you will learn that later in the tutorial.
+See "Show this message and exit." next to `--help`? Later you'll learn how to add descriptions like that to your own *CLI arguments* and *CLI options*.
 
 ///
 
