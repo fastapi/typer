@@ -11,8 +11,6 @@ from .models import ParamMeta
 from .params import Option
 from .utils import get_params_from_function
 
-_click_patched = False
-
 
 def get_completion_inspect_parameters() -> tuple[ParamMeta, ParamMeta]:
     completion_init()
