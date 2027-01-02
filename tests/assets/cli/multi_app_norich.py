@@ -30,7 +30,7 @@ def bye():
     """
 
 
-app = typer.Typer(help="Demo App", epilog="The end", rich_markup_mode=None)
+app = typer.Typer(description="Demo App", epilog="The end", rich_markup_mode=None)
 app.add_typer(sub_app, name="sub")
 
 

@@ -39,6 +39,8 @@ Options:
 
 Notice that it doesn't show a command `main`, even though the function name is `main`.
 
+In this case, Typer uses the command's docstring or the `description` you set in `@app.command()`.
+
 ///
 
 But if you add multiple commands, **Typer** will create one *CLI command* for each one of them:
@@ -117,14 +119,14 @@ Now that you are using a callback just to have a single command, you might as we
 
 {* docs_src/commands/one_or_multiple/tutorial002.py hl[11,12,13,14,15,16,17] *}
 
-And now the docstring from the callback will be used as the help text:
+And now Typer uses the callback's docstring as the app's description.
 
 <div class="termy">
 
 ```console
 $ uv run python main.py --help
 
-// Notice the help text from the docstring
+// Notice the description from the docstring
 Usage: main.py [OPTIONS] COMMAND [ARGS]...
 
   Creates a single user Hiro Hamada.

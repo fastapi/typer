@@ -19,7 +19,9 @@ def create(
     print(f"Creating user: {username}")
 
 
-@app.command(help="[bold red]Delete[/bold red] a user with [italic]username[/italic].")
+@app.command(
+    description="[bold red]Delete[/bold red] a user with [italic]username[/italic]."
+)
 def delete(
     username: Annotated[
         str, typer.Argument(description="The username to be [red]deleted[/red]")

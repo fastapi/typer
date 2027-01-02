@@ -211,9 +211,11 @@ Use `list[str]` or `tuple[str, ...]` to keep the order and duplicates. Use `set[
 
 Use `tuple[str, int]` to pass two values with one option, as in `--user Rick 50`. Use `list[tuple[str, int]]` to repeat that option, as in `--user Rick 50 --user Morty 3`.
 
-## Parameter descriptions
+## Descriptions and summaries
 
-Use `description` in `typer.Argument()` and `typer.Option()` for the text shown in `--help`. Keep using `help` for apps and commands.
+Use `description` in `typer.Argument()` and `typer.Option()` for the text shown in `--help`.
+
+For commands and callbacks, use the function's docstring by default. Set `description` to override it and `summary` for a shorter entry in the list of commands. You can also set both in `typer.Typer()` and `app.add_typer()`.
 
 ## Numeric validation
 
@@ -262,7 +264,9 @@ def create(
     print(f"Creating user: {username}")
 
 
-@app.command(help="[bold red]Delete[/bold red] a user with [italic]username[/italic].")
+@app.command(
+    description="[bold red]Delete[/bold red] a user with [italic]username[/italic]."
+)
 def delete(
     username: Annotated[
         str, typer.Argument(description="The username to be [red]deleted[/red]")
@@ -292,7 +296,7 @@ import typer
 app = typer.Typer(rich_markup_mode="markdown")
 
 
-@app.command(help="**Delete** a user with *username*.")
+@app.command(description="**Delete** a user with *username*.")
 def delete(
     username: Annotated[
         str, typer.Argument(description="The username to be **deleted** :boom:")

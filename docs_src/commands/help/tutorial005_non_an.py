@@ -21,7 +21,7 @@ def create(
     print(f"Creating user: {username}")
 
 
-@app.command(help="**Delete** a user with *username*.")
+@app.command(description="**Delete** a user with *username*.")
 def delete(
     username: str = typer.Argument(..., description="The username to be **deleted**"),
     force: bool = typer.Option(False, description="Force the **deletion** :boom:"),

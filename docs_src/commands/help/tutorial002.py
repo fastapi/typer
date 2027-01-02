@@ -3,15 +3,15 @@ import typer
 app = typer.Typer()
 
 
-@app.command(help="Create a new user with username.")
+@app.command(summary="Create a user.")
 def create(username: str):
     """
-    Some internal utility function to create.
+    Create a new user with username.
     """
     print(f"Creating user: {username}")
 
 
-@app.command(help="Delete a user with username.")
+@app.command(description="Delete a user with username.")
 def delete(username: str):
     """
     Some internal utility function to delete.

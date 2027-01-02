@@ -8,13 +8,13 @@ For example to set the command to `users`:
 app.add_typer(users.app, name="users")
 ```
 
-## Add a help text
+## Add a description
 
-We can also set the `help` text while adding a Typer:
+You can set a `description` when you add a Typer app as a subcommand.
 
 {* docs_src/subcommands/name_help/tutorial001.py hl[6] *}
 
-And then we get that help text for that command in the *CLI program*:
+You'll see that description in the list of commands and when you run `users --help`.
 
 <div class="termy">
 
@@ -48,25 +48,15 @@ Commands:
 
 </div>
 
-We can set the `help` in several places, each one taking precedence over the other, overriding the previous value.
+You can also set a [`summary`](../commands/help.md#command-description-and-summary) for the list of commands.
 
-Let's see those locations.
+You can set the description in several places. Let's see which one takes priority.
 
-/// tip
+## Descriptions from docstrings
 
-There are other attributes that can be set in that same way in the same places we'll see next.
+### Command description
 
-But those are documented later in another section.
-
-///
-
-## Inferring help text from callback
-
-### Inferring a command's help text
-
-When you create a command with `@app.command()`, by default, it generates the name from the function name.
-
-And by default, the help text is extracted from the function's docstring.
+By default, `@app.command()` uses the function's name for the command name and its docstring for the description.
 
 For example:
 
@@ -79,17 +69,15 @@ def create(item: str):
     typer.echo(f"Creating item: {item}")
 ```
 
-...will create a command `create` with a help text of `Create an item`.
+...will create a command `create` with the description `Create an item.`
 
-### Inferring the help text from `@app.callback()`
+### Description from `@app.callback()`
 
-The same way, if you define a callback in a `typer.Typer()`, the help text is extracted from the callback function's docstring.
-
-Here's an example:
+The same way, if you define a callback, Typer uses its docstring as the description of the subcommand.
 
 {* docs_src/subcommands/name_help/tutorial002.py hl[9,10,11,12,13] *}
 
-The help text for that command will be the callback function's docstring: `Manage users in the app.`.
+Here the description will be `Manage users in the app.`
 
 Check it:
 
@@ -99,7 +87,7 @@ Check it:
 // Check the main help
 $ uv run python main.py --help
 
-// Notice the help text "Manage users in the app."
+// Notice the description "Manage users in the app."
 Usage: main.py [OPTIONS] COMMAND [ARGS]...
 
 Options:
@@ -129,15 +117,15 @@ Commands:
 
 /// note
 
-Before Typer 0.14.0, in addition to the help text, the command name was also inferred from the callback function name, this is no longer the case.
+Before Typer 0.14.0, Typer also used the callback function's name as the command name.
 
 ///
 
-### Help from callback parameter in `typer.Typer()`
+### Description from the callback in `typer.Typer()`
 
-If you pass a `callback` parameter while creating a `typer.Typer(callback=some_function)` it will be used to infer the help text.
+If you pass a `callback` to `typer.Typer()`, Typer uses that function's docstring as the description.
 
-This has the lowest priority, we'll see later what has a higher priority and can override it.
+This callback has the lowest priority.
 
 Check the code:
 
@@ -153,7 +141,7 @@ Check it:
 // Check the main help
 $ uv run python main.py --help
 
-// Notice the help text "Manage users in the app."
+// Notice the description "Manage users in the app."
 Usage: main.py [OPTIONS] COMMAND [ARGS]...
 
 Options:
@@ -183,11 +171,11 @@ Commands:
 
 ### Override a callback set in `typer.Typer()` with `@app.callback()`
 
-The same as with normal **Typer** apps, if you pass a `callback` to `typer.Typer(callback=some_function)` and then override it with `@app.callback()`, the help text will be inferred from the new callback:
+If you override the callback with `@app.callback()`, Typer uses the new callback's docstring as the description.
 
 {* docs_src/subcommands/name_help/tutorial004.py hl[16,17,18,19,20] *}
 
-Now the help text will be `Manage users in the app.` instead of `Old callback help.`.
+Now the description will be `Manage users in the app.` instead of `Old callback help.`
 
 Check it:
 
@@ -197,7 +185,7 @@ Check it:
 // Check the main help
 $ uv run python main.py --help
 
-// Notice the help text "Manage users in the app."
+// Notice the description "Manage users in the app."
 Usage: main.py [OPTIONS] COMMAND [ARGS]...
 
 Options:
@@ -225,17 +213,15 @@ Commands:
 
 </div>
 
-### Help from callback in `app.add_typer()`
+### Description from the callback in `app.add_typer()`
 
-If you override the callback in `app.add_typer()` when including a sub-app, the help will be inferred from this callback function.
-
-This takes precedence over inferring the help from a callback set in `@sub_app.callback()` and `typer.Typer(callback=sub_app_callback)`.
+If you pass a callback to `app.add_typer()`, its docstring takes priority over the docstrings from `@sub_app.callback()` and `typer.Typer()`.
 
 Check the code:
 
 {* docs_src/subcommands/name_help/tutorial005.py hl[15,16,17,18,21] *}
 
-The help text will be `I have the highland! Create some users.` instead of the previous ones.
+The description will be `I have the highland! Create some users.`
 
 Check it:
 
@@ -245,7 +231,7 @@ Check it:
 // Check the main help
 $ uv run python main.py --help
 
-// Check the command new-users and its help text
+// Check the command new-users and its description
 Usage: main.py [OPTIONS] COMMAND [ARGS]...
 
 Options:
@@ -259,7 +245,7 @@ Commands:
 // Now check the help for the new-users command
 $ uv run python main.py new-users --help
 
-// Notice the help text
+// Notice the description
 Usage: main.py new-users [OPTIONS] COMMAND [ARGS]...
 
   I have the highland! Create some users.
@@ -273,47 +259,17 @@ Commands:
 
 </div>
 
-### Enough inferring
+## Set the name and description
 
-So, when inferring help text, the precedence order from lowest priority to highest is:
+When you set `description` explicitly, it takes priority over all the callback docstrings.
 
-* `sub_app = typer.Typer(callback=some_function)`
-* `@sub_app.callback()`
-* `app.add_typer(sub_app, callback=new_function)`
+### Name and description in `typer.Typer()`
 
-That's for inferring the help text from functions.
+You can set both `name` and `description` when you create the subcommand's `typer.Typer()` app.
 
-But if you set the help text explicitly, that has a higher priority than these.
+{* docs_src/subcommands/name_help/tutorial006.py hl[13] *}
 
-## Set the name and help
-
-Let's now see the places where you can set the command name and help text, from lowest priority to highest.
-
-/// tip
-
-Setting the help text explicitly always has a higher precedence than inferring from a callback function.
-
-///
-
-### Name and help in `typer.Typer()`
-
-You could have all the callbacks and overrides we defined before, but the help text was inferred from the function docstring.
-
-If you set it explicitly, that takes precedence over inferring.
-
-You can set it when creating a new `typer.Typer()`:
-
-{* docs_src/subcommands/name_help/tutorial006.py hl[12] *}
-
-/// note
-
-The rest of the callbacks and overrides are there only to show you that they don't affect the name and help text when you set it explicitly.
-
-///
-
-We set an explicit help `Explicit help.`.
-
-So that will take precedence now.
+Here the description will be `Explicit help.` even though we still have all the callbacks from the previous examples.
 
 Check it:
 
@@ -323,7 +279,7 @@ Check it:
 // Check the main help
 $ uv run python main.py --help
 
-// Notice the command name is exp-users and the help text is "Explicit help."
+// Notice the command name is exp-users and the description is "Explicit help."
 Usage: main.py [OPTIONS] COMMAND [ARGS]...
 
 Options:
@@ -337,7 +293,7 @@ Commands:
 // Check the help for the exp-users command
 $ uv run python main.py exp-users --help
 
-// Notice the main help text
+// Notice the description
 Usage: main.py exp-users [OPTIONS] COMMAND [ARGS]...
 
   Explicit help.
@@ -351,15 +307,13 @@ Commands:
 
 </div>
 
-### Help text in `@app.callback()`
+### Description in `@app.callback()`
 
-Many parameters that you use when creating a `typer.Typer()` app can be overridden in the parameters of `@app.callback()`.
+You can override that `description` in `@users_app.callback()`.
 
-Continuing with the previous example, we now override the `help` in `@user_app.callback()`:
+{* docs_src/subcommands/name_help/tutorial007.py hl[26] *}
 
-{* docs_src/subcommands/name_help/tutorial007.py hl[24] *}
-
-And now the help text will be `Help from callback for users.`.
+Now the description will be `Help from callback for users.`
 
 Check it:
 
@@ -369,7 +323,7 @@ Check it:
 // Check the help
 $ uv run python main.py --help
 
-// The help text is now "Help from callback for users.".
+// The description is now "Help from callback for users."
 Usage: main.py [OPTIONS] COMMAND [ARGS]...
 
 Options:
@@ -383,7 +337,7 @@ Commands:
 // Check the users command help
 $ uv run python main.py users --help
 
-// Notice the main help text
+// Notice the description
 Usage: main.py users [OPTIONS] COMMAND [ARGS]...
 
   Help from callback for users.
@@ -397,13 +351,13 @@ Commands:
 
 </div>
 
-### Name and help in `app.add_typer()`
+### Name and description in `app.add_typer()`
 
-And finally, with the highest priority, you can override all that by explicitly setting the `name` and `help` in `app.add_typer()`, just like we did on the first example above:
+Finally, you can override both `name` and `description` in `app.add_typer()`, just like in the first example.
 
-{* docs_src/subcommands/name_help/tutorial008.py hl[21] *}
+{* docs_src/subcommands/name_help/tutorial008.py hl[26:27] *}
 
-And now, with the highest priorities of them all, the command name will now be `cake-sith-users` and the help text will be `Unlimited powder! Eh, users.`.
+Now the command name is `cake-sith-users` and the description is `Unlimited powder! Eh, users.`
 
 Check it:
 
@@ -413,7 +367,7 @@ Check it:
 // Check the help
 $ uv run python main.py --help
 
-// Notice the command name cake-sith-users and the new help text "Unlimited powder! Eh, users."
+// Notice the command name cake-sith-users and the new description "Unlimited powder! Eh, users."
 Usage: main.py [OPTIONS] COMMAND [ARGS]...
 
 Options:
@@ -427,7 +381,7 @@ Commands:
 // And check the help for the command cake-sith-users
 $ uv run python main.py cake-sith-users --help
 
-// Notice the main help text
+// Notice the description
 Usage: main.py cake-sith-users [OPTIONS] COMMAND [ARGS]...
 
   Unlimited powder! Eh, users.
@@ -443,17 +397,20 @@ Commands:
 
 ## Recap
 
-The precedence to generate a command's **help**, from lowest priority to highest, is:
+Here's the priority for the **description**, from lowest to highest.
 
 * Implicitly inferred from `sub_app = typer.Typer(callback=some_function)`
 * Implicitly inferred from the callback function under `@sub_app.callback()`
 * Implicitly inferred from `app.add_typer(sub_app, callback=some_function)`
-* Explicitly set on `sub_app = typer.Typer(help="Some help.")`
-* Explicitly set on `app.add_typer(sub_app, help="Some help.")`
+* Explicitly set in `sub_app = typer.Typer(description="Manage users.")`
+* Explicitly set in `@sub_app.callback(description="Manage users.")`
+* Explicitly set in `app.add_typer(sub_app, description="Manage users.")`
+
+You can set `summary` in the last three places, with the same priority.
 
 And the priority to set the command's **name**, from lowest priority to highest, is:
 
 * Explicitly set on `sub_app = typer.Typer(name="some-name")`
 * Explicitly set on `app.add_typer(sub_app, name="some-name")`
 
-So, `app.add_typer(sub_app, name="some-name", help="Some help.")` always wins.
+So, `app.add_typer(sub_app, name="users", description="Manage users.")` always wins.

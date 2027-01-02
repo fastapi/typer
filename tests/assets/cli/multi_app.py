@@ -32,7 +32,7 @@ def bye():
     typer.echo("sub bye")
 
 
-app = typer.Typer(help="Demo App", epilog="The end")
+app = typer.Typer(description="Demo App", epilog="The end")
 app.add_typer(sub_app, name="sub")
 
 

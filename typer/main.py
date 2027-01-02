@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 from functools import update_wrapper
 from traceback import FrameSummary, StackSummary
 from types import TracebackType
-from typing import Annotated, Any
+from typing import Annotated, Any, overload
 
 from annotated_doc import Doc
 
@@ -41,7 +41,12 @@ from .models import (
     Required,
     TyperInfo,
 )
-from .utils import get_params_from_function
+from .utils import get_description, get_params_from_function, get_summary
+
+if sys.version_info >= (3, 13):
+    from warnings import deprecated as _deprecated
+else:
+    from typing_extensions import deprecated as _deprecated
 
 _original_except_hook = sys.excepthook
 _typer_developer_exception_attr_name = "__typer_developer_exception__"
@@ -120,6 +125,74 @@ class Typer:
     app = typer.Typer()
     ```
     """
+
+    @overload
+    def __init__(
+        self,
+        *,
+        name: str | None = None,
+        cls: type[TyperGroup] | None = None,
+        invoke_without_command: bool = False,
+        no_args_is_help: bool = False,
+        subcommand_metavar: str | None = None,
+        chain: bool = False,
+        result_callback: Callable[..., Any] | None = None,
+        context_settings: dict[Any, Any] | None = None,
+        callback: Callable[..., Any] | None = None,
+        description: str | None = None,
+        epilog: str | None = None,
+        summary: str | None = None,
+        options_metavar: str = "[OPTIONS]",
+        add_help_option: bool = True,
+        hidden: bool = False,
+        deprecated: bool = False,
+        add_completion: bool = True,
+        rich_markup_mode: MarkupMode = DEFAULT_MARKUP_MODE,
+        rich_help_panel: str | None = None,
+        suggest_commands: bool = True,
+        pretty_exceptions_enable: bool = True,
+        pretty_exceptions_show_locals: bool = False,
+        pretty_exceptions_short: bool = True,
+    ) -> None: ...
+
+    @overload
+    @_deprecated(
+        "Use `description` instead of `help` and `summary` instead of `short_help`.",
+        category=None,
+    )
+    def __init__(
+        self,
+        *,
+        name: str | None = None,
+        cls: type[TyperGroup] | None = None,
+        invoke_without_command: bool = False,
+        no_args_is_help: bool = False,
+        subcommand_metavar: str | None = None,
+        chain: bool = False,
+        result_callback: Callable[..., Any] | None = None,
+        context_settings: dict[Any, Any] | None = None,
+        callback: Callable[..., Any] | None = None,
+        description: str | None = None,
+        help: Annotated[
+            str | None, _deprecated("Deprecated. Use `description` instead.")
+        ] = None,
+        epilog: str | None = None,
+        summary: str | None = None,
+        short_help: Annotated[
+            str | None, _deprecated("Deprecated. Use `summary` instead.")
+        ] = None,
+        options_metavar: str = "[OPTIONS]",
+        add_help_option: bool = True,
+        hidden: bool = False,
+        deprecated: bool = False,
+        add_completion: bool = True,
+        rich_markup_mode: MarkupMode = DEFAULT_MARKUP_MODE,
+        rich_help_panel: str | None = None,
+        suggest_commands: bool = True,
+        pretty_exceptions_enable: bool = True,
+        pretty_exceptions_show_locals: bool = False,
+        pretty_exceptions_short: bool = True,
+    ) -> None: ...
 
     def __init__(
         self,
@@ -267,23 +340,25 @@ class Typer:
                 """
             ),
         ] = Default(None),
-        help: Annotated[
+        description: Annotated[
             str | None,
             Doc(
                 """
-                Help text for the main Typer app.
-                See [the tutorial about name and help](https://typer.tiangolo.com/tutorial/subcommands/name-and-help) for different ways of setting a command's help,
-                and which one takes priority.
+                Description of the app, shown in `--help`.
+                See [the tutorial about subcommands](https://typer.tiangolo.com/tutorial/subcommands/name-and-help/) for how Typer chooses the description.
 
                 **Example**
 
                 ```python
                 import typer
 
-                app = typer.Typer(help="Some help.")
+                app = typer.Typer(description="Manage users.")
                 ```
                 """
             ),
+        ] = Default(None),
+        help: Annotated[
+            str | None, _deprecated("Deprecated. Use `description` instead.")
         ] = Default(None),
         epilog: Annotated[
             str | None,
@@ -301,22 +376,25 @@ class Typer:
                 """
             ),
         ] = Default(None),
-        short_help: Annotated[
+        summary: Annotated[
             str | None,
             Doc(
                 """
-                A shortened version of the help text that can be used e.g. in the help table listing subcommands.
-                When not defined, the normal `help` text will be used instead.
+                Short description shown in the parent app's list of commands.
+                By default, Typer uses the app's description.
 
                 **Example**
 
                 ```python
                 import typer
 
-                app = typer.Typer(help="A lot of explanation about user management", short_help="user management")
+                app = typer.Typer(description="Create and delete users.", summary="Manage users.")
                 ```
                 """
             ),
+        ] = Default(None),
+        short_help: Annotated[
+            str | None, _deprecated("Deprecated. Use `summary` instead.")
         ] = Default(None),
         options_metavar: Annotated[
             str,
@@ -523,9 +601,9 @@ class Typer:
             result_callback=result_callback,
             context_settings=context_settings,
             callback=callback,
-            help=help,
+            help=get_description(description=description, help=help),
             epilog=epilog,
-            short_help=short_help,
+            short_help=get_summary(summary=summary, short_help=short_help),
             options_metavar=options_metavar,
             add_help_option=add_help_option,
             hidden=hidden,
@@ -534,6 +612,58 @@ class Typer:
         self.registered_groups: list[TyperInfo] = []
         self.registered_commands: list[CommandInfo] = []
         self.registered_callback: TyperInfo | None = None
+
+    @overload
+    def callback(
+        self,
+        *,
+        cls: type[TyperGroup] | None = None,
+        invoke_without_command: bool = False,
+        no_args_is_help: bool = False,
+        subcommand_metavar: str | None = None,
+        chain: bool = False,
+        result_callback: Callable[..., Any] | None = None,
+        context_settings: dict[Any, Any] | None = None,
+        description: str | None = None,
+        epilog: str | None = None,
+        summary: str | None = None,
+        options_metavar: str | None = None,
+        add_help_option: bool = True,
+        hidden: bool = False,
+        deprecated: bool = False,
+        rich_help_panel: str | None = None,
+    ) -> Callable[[CommandFunctionType], CommandFunctionType]: ...
+
+    @overload
+    @_deprecated(
+        "Use `description` instead of `help` and `summary` instead of `short_help`.",
+        category=None,
+    )
+    def callback(
+        self,
+        *,
+        cls: type[TyperGroup] | None = None,
+        invoke_without_command: bool = False,
+        no_args_is_help: bool = False,
+        subcommand_metavar: str | None = None,
+        chain: bool = False,
+        result_callback: Callable[..., Any] | None = None,
+        context_settings: dict[Any, Any] | None = None,
+        description: str | None = None,
+        help: Annotated[
+            str | None, _deprecated("Deprecated. Use `description` instead.")
+        ] = None,
+        epilog: str | None = None,
+        summary: str | None = None,
+        short_help: Annotated[
+            str | None, _deprecated("Deprecated. Use `summary` instead.")
+        ] = None,
+        options_metavar: str | None = None,
+        add_help_option: bool = True,
+        hidden: bool = False,
+        deprecated: bool = False,
+        rich_help_panel: str | None = None,
+    ) -> Callable[[CommandFunctionType], CommandFunctionType]: ...
 
     def callback(
         self,
@@ -612,15 +742,17 @@ class Typer:
                 """
             ),
         ] = Default(None),
-        help: Annotated[
+        description: Annotated[
             str | None,
             Doc(
                 """
-                Help text for the command.
-                See [the tutorial about name and help](https://typer.tiangolo.com/tutorial/subcommands/name-and-help) for different ways of setting a command's help,
-                and which one takes priority.
+                Description of this group of commands, shown in `--help`.
+                See [the tutorial about subcommands](https://typer.tiangolo.com/tutorial/subcommands/name-and-help/) for how Typer chooses the description.
                 """
             ),
+        ] = Default(None),
+        help: Annotated[
+            str | None, _deprecated("Deprecated. Use `description` instead.")
         ] = Default(None),
         epilog: Annotated[
             str | None,
@@ -630,14 +762,17 @@ class Typer:
                 """
             ),
         ] = Default(None),
-        short_help: Annotated[
+        summary: Annotated[
             str | None,
             Doc(
                 """
-                A shortened version of the help text that can be used e.g. in the help table listing subcommands.
-                When not defined, the normal `help` text will be used instead.
+                Short description shown in the parent app's list of commands.
+                By default, Typer uses the subcommand's description.
                 """
             ),
+        ] = Default(None),
+        short_help: Annotated[
+            str | None, _deprecated("Deprecated. Use `summary` instead.")
         ] = Default(None),
         options_metavar: Annotated[
             str | None,
@@ -714,6 +849,9 @@ class Typer:
         ```
         """
 
+        help = get_description(description=description, help=help)
+        short_help = get_summary(summary=summary, short_help=short_help)
+
         def decorator(f: CommandFunctionType) -> CommandFunctionType:
             self.registered_callback = TyperInfo(
                 cls=cls,
@@ -738,6 +876,52 @@ class Typer:
             return f
 
         return decorator
+
+    @overload
+    def command(
+        self,
+        name: str | None = None,
+        *,
+        cls: type[TyperCommand] | None = None,
+        context_settings: dict[Any, Any] | None = None,
+        description: str | None = None,
+        epilog: str | None = None,
+        summary: str | None = None,
+        options_metavar: str | None = None,
+        add_help_option: bool = True,
+        no_args_is_help: bool = False,
+        hidden: bool = False,
+        deprecated: bool = False,
+        rich_help_panel: str | None = None,
+    ) -> Callable[[CommandFunctionType], CommandFunctionType]: ...
+
+    @overload
+    @_deprecated(
+        "Use `description` instead of `help` and `summary` instead of `short_help`.",
+        category=None,
+    )
+    def command(
+        self,
+        name: str | None = None,
+        *,
+        cls: type[TyperCommand] | None = None,
+        context_settings: dict[Any, Any] | None = None,
+        description: str | None = None,
+        help: Annotated[
+            str | None, _deprecated("Deprecated. Use `description` instead.")
+        ] = None,
+        epilog: str | None = None,
+        summary: str | None = None,
+        short_help: Annotated[
+            str | None, _deprecated("Deprecated. Use `summary` instead.")
+        ] = None,
+        options_metavar: str | None = None,
+        add_help_option: bool = True,
+        no_args_is_help: bool = False,
+        hidden: bool = False,
+        deprecated: bool = False,
+        rich_help_panel: str | None = None,
+    ) -> Callable[[CommandFunctionType], CommandFunctionType]: ...
 
     def command(
         self,
@@ -768,15 +952,17 @@ class Typer:
                 """
             ),
         ] = None,
-        help: Annotated[
+        description: Annotated[
             str | None,
             Doc(
                 """
-                Help text for the command.
-                See [the tutorial about name and help](https://typer.tiangolo.com/tutorial/subcommands/name-and-help) for different ways of setting a command's help,
-                and which one takes priority.
+                Description of this command, shown in `--help`.
+                By default, Typer uses the function's docstring.
                 """
             ),
+        ] = None,
+        help: Annotated[
+            str | None, _deprecated("Deprecated. Use `description` instead.")
         ] = None,
         epilog: Annotated[
             str | None,
@@ -786,14 +972,17 @@ class Typer:
                 """
             ),
         ] = None,
-        short_help: Annotated[
+        summary: Annotated[
             str | None,
             Doc(
                 """
-                A shortened version of the help text that can be used e.g. in the help table listing subcommands.
-                When not defined, the normal `help` text will be used instead.
+                Short description shown in the parent app's list of commands.
+                By default, Typer uses the command's description.
                 """
             ),
+        ] = None,
+        short_help: Annotated[
+            str | None, _deprecated("Deprecated. Use `summary` instead.")
         ] = None,
         options_metavar: Annotated[
             str | None,
@@ -873,6 +1062,8 @@ class Typer:
             print("Deleting user: Hiro Hamada")
         ```
         """
+        help = get_description(description=description, help=help)
+        short_help = get_summary(summary=summary, short_help=short_help)
         if cls is None:
             cls = TyperCommand
 
@@ -900,6 +1091,64 @@ class Typer:
             return f
 
         return decorator
+
+    @overload
+    def add_typer(
+        self,
+        typer_instance: "Typer",
+        *,
+        name: str | None = None,
+        cls: type[TyperGroup] | None = None,
+        invoke_without_command: bool = False,
+        no_args_is_help: bool = False,
+        subcommand_metavar: str | None = None,
+        chain: bool = False,
+        result_callback: Callable[..., Any] | None = None,
+        context_settings: dict[Any, Any] | None = None,
+        callback: Callable[..., Any] | None = None,
+        description: str | None = None,
+        epilog: str | None = None,
+        summary: str | None = None,
+        options_metavar: str | None = None,
+        add_help_option: bool = True,
+        hidden: bool = False,
+        deprecated: bool = False,
+        rich_help_panel: str | None = None,
+    ) -> None: ...
+
+    @overload
+    @_deprecated(
+        "Use `description` instead of `help` and `summary` instead of `short_help`.",
+        category=None,
+    )
+    def add_typer(
+        self,
+        typer_instance: "Typer",
+        *,
+        name: str | None = None,
+        cls: type[TyperGroup] | None = None,
+        invoke_without_command: bool = False,
+        no_args_is_help: bool = False,
+        subcommand_metavar: str | None = None,
+        chain: bool = False,
+        result_callback: Callable[..., Any] | None = None,
+        context_settings: dict[Any, Any] | None = None,
+        callback: Callable[..., Any] | None = None,
+        description: str | None = None,
+        help: Annotated[
+            str | None, _deprecated("Deprecated. Use `description` instead.")
+        ] = None,
+        epilog: str | None = None,
+        summary: str | None = None,
+        short_help: Annotated[
+            str | None, _deprecated("Deprecated. Use `summary` instead.")
+        ] = None,
+        options_metavar: str | None = None,
+        add_help_option: bool = True,
+        hidden: bool = False,
+        deprecated: bool = False,
+        rich_help_panel: str | None = None,
+    ) -> None: ...
 
     def add_typer(
         self,
@@ -998,15 +1247,17 @@ class Typer:
                 """
             ),
         ] = Default(None),
-        help: Annotated[
+        description: Annotated[
             str | None,
             Doc(
                 """
-                Help text for the subcommand.
-                See [the tutorial about name and help](https://typer.tiangolo.com/tutorial/subcommands/name-and-help) for different ways of setting a command's help,
-                and which one takes priority.
+                Description of this subcommand, shown in `--help`.
+                See [the tutorial about subcommands](https://typer.tiangolo.com/tutorial/subcommands/name-and-help/) for how Typer chooses the description.
                 """
             ),
+        ] = Default(None),
+        help: Annotated[
+            str | None, _deprecated("Deprecated. Use `description` instead.")
         ] = Default(None),
         epilog: Annotated[
             str | None,
@@ -1016,14 +1267,17 @@ class Typer:
                 """
             ),
         ] = Default(None),
-        short_help: Annotated[
+        summary: Annotated[
             str | None,
             Doc(
                 """
-                A shortened version of the help text that can be used e.g. in the help table listing subcommands.
-                When not defined, the normal `help` text will be used instead.
+                Short description shown in the parent app's list of commands.
+                By default, Typer uses the subcommand's description.
                 """
             ),
+        ] = Default(None),
+        short_help: Annotated[
+            str | None, _deprecated("Deprecated. Use `summary` instead.")
         ] = Default(None),
         options_metavar: Annotated[
             str | None,
@@ -1106,9 +1360,9 @@ class Typer:
                 result_callback=result_callback,
                 context_settings=context_settings,
                 callback=callback,
-                help=help,
+                help=get_description(description=description, help=help),
                 epilog=epilog,
-                short_help=short_help,
+                short_help=get_summary(summary=summary, short_help=short_help),
                 options_metavar=(
                     options_metavar or self._info_val_str("options_metavar")
                 ),
