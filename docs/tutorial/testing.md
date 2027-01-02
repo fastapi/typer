@@ -67,7 +67,7 @@ Then, inside of the test function, add `assert` statements to ensure that everyt
 
 Here we are checking that the exit code is 0, as it is for programs that exit without errors.
 
-Then we check that the text printed to "standard output" contains the text that our CLI program prints.
+Then we check that `result.output`, which combines standard output and standard error, contains both messages printed by the app.
 
 /// tip
 
@@ -80,6 +80,16 @@ You could also check the output sent to "standard error" (`stderr`) or "standard
 If you need a refresher about what is "standard output" and "standard error" check the section in [Printing and Colors: "Standard Output" and "Standard Error"](printing.md#standard-output-and-standard-error).
 
 ///
+
+### Test a missing argument
+
+What happens if someone runs the app without a name?
+
+In `test_missing_name()`, pass an empty list to `runner.invoke()` to run the app without any arguments.
+
+{* docs_src/testing/app01/test_main.py hl[15:18] *}
+
+The exit code `2` indicates a command line usage error. Check `result.stderr` to make sure the error message tells the user which argument is missing.
 
 ### Call `pytest`
 
@@ -94,13 +104,13 @@ $ uv run pytest
 platform linux -- Python 3.10, pytest-5.3.5, py-1.8.1, pluggy-0.13.1
 rootdir: /home/user/code/superawesome-cli/app
 plugins: forked-1.1.3, xdist-1.31.0, cov-2.8.1
-collected 1 item
+collected 2 items
 
 ---> 100%
 
-test_main.py <span style="color: green; white-space: pre;">.                                 [100%]</span>
+test_main.py <span style="color: green; white-space: pre;">..                                [100%]</span>
 
-<span style="color: green;">================= 1 passed in 0.03s =================</span>
+<span style="color: green;">================= 2 passed in 0.03s =================</span>
 ```
 
 </div>
