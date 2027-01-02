@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+## 0.36.0 (2027-01-02)
+
 ### Features
 
 * ✨ Add `description` and `summary` for apps and commands, deprecate `help` and `short_help`. PR [#2101](https://github.com/fastapi/typer/pull/2101) by [@tiangolo](https://github.com/tiangolo).
