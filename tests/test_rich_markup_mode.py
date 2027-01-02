@@ -53,10 +53,13 @@ def test_rich_markup_mode_rich():
         ("True", True),
         ("TRUE", True),
         ("true", True),
+        (" true ", True),
         ("0", False),
+        ("0\n", False),
         ("False", False),
         ("FALSE", False),
         ("false", False),
+        (" false ", False),
         ("somerandomvalue", True),
     ],
 )
@@ -81,6 +84,17 @@ def test_rich_markup_mode_envvar(env_var_value: str, expected_result: bool):
         encoding="utf-8",
     )
     assert any(c in result.stdout for c in rounded) == expected_result
+
+
+def test_parse_boolean_env_var_strips_whitespace():
+    from typer.utils import parse_boolean_env_var
+
+    assert parse_boolean_env_var(" false ", True) is False
+    assert parse_boolean_env_var("0\n", True) is False
+    assert parse_boolean_env_var(" true ", False) is True
+    assert parse_boolean_env_var("  1\t", False) is True
+    assert parse_boolean_env_var("   ", True) is True
+    assert parse_boolean_env_var(None, False) is False
 
 
 @pytest.mark.parametrize(
