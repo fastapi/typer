@@ -1,6 +1,6 @@
 import typer
 
-app = typer.Typer(help="Awesome CLI user manager.")
+app = typer.Typer(description="Awesome CLI user manager.")
 
 
 @app.command()

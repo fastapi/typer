@@ -49,16 +49,16 @@ def test_short_help() -> None:
         context_settings={"max_content_width": 50},
     )
 
-    @app.command(help=" \n\t ")
+    @app.command(description=" \n\t ")
     def empty() -> None:
         pass  # pragma: no cover
 
-    @app.command(help="\b first sentence.")
+    @app.command(description="\b first sentence.")
     def marker() -> None:
         pass  # pragma: no cover
 
     # Forcing truncation
-    @app.command(help=f"{'x' * 30} {'y' * 5} z trailing")
+    @app.command(description=f"{'x' * 30} {'y' * 5} z trailing")
     def long() -> None:
         pass  # pragma: no cover
 
@@ -78,7 +78,7 @@ def test_help_wrapping() -> None:
     )
 
     @app.command(
-        help=(
+        description=(
             "Wrapped paragraph has enough words to wrap in help output.\n"
             "\n"
             "\n"
@@ -165,7 +165,7 @@ def test_wrap_text_splits_long_word() -> None:
         context_settings={"max_content_width": 10},
     )
 
-    @app.command(help="supercalifragilisticexpialidocious")
+    @app.command(description="supercalifragilisticexpialidocious")
     def cmd() -> None:
         pass  # pragma: no cover
 

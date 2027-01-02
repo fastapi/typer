@@ -5,7 +5,7 @@ import typer
 app = typer.Typer(rich_markup_mode="rich")
 
 
-@app.command(help="Say [bold red]hello[/bold red] to the user.")
+@app.command(description="Say [bold red]hello[/bold red] to the user.")
 def hello(
     user_1: Annotated[
         str,

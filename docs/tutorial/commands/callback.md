@@ -24,7 +24,7 @@ There are other ways to achieve the same, but this will suffice for this example
 
 ///
 
-And as we added a docstring to the callback function, by default it will be extracted and used as the help text.
+By default, Typer uses the callback's docstring as the app's description.
 
 Check it:
 
@@ -34,7 +34,7 @@ Check it:
 // Check the help
 $ uv run python main.py --help
 
-// Notice the main help text, extracted from the callback function: "Manage users in the awesome CLI app."
+// Notice the description from the callback's docstring
 Usage: main.py [OPTIONS] COMMAND [ARGS]...
 
   Manage users in the awesome CLI app.
@@ -126,7 +126,7 @@ It can be convenient especially if you have several lines of text, as the indent
 
 {* docs_src/commands/callback/tutorial004.py hl[8,9,10,11,12,13,14,15,16] *}
 
-Now the callback will be used mainly to extract the docstring for the help text.
+Now we use the callback mainly to give the app a description.
 
 Check it:
 
@@ -135,7 +135,7 @@ Check it:
 ```console
 $ uv run python main.py --help
 
-// Notice all the help text extracted from the callback docstring
+// Notice the description from the callback's docstring
 Usage: main.py [OPTIONS] COMMAND [ARGS]...
 
   Manage users CLI app.

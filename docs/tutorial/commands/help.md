@@ -1,8 +1,8 @@
 # Command Help
 
-The same as before, you can add help for the commands in the docstrings and the *CLI options*.
+By default, Typer uses each function's docstring as the description of its command.
 
-And the `typer.Typer()` application receives a parameter `help` that you can pass with the main help text for your CLI program:
+When you have a group of commands, you can also give the whole app a `description` in `typer.Typer()`.
 
 {* docs_src/commands/help/tutorial001.py hl[5,10:12,23,27:31,44,48:52,61:63] *}
 
@@ -29,7 +29,7 @@ Commands:
   delete-all  Delete ALL users in the database.
   init        Initialize the users database.
 
-// Now the commands have inline help 🎉
+// Notice the description next to each command 🎉
 
 // Check the help for create
 $ uv run python main.py create --help
@@ -88,27 +88,26 @@ Options:
 
 /// tip
 
-`typer.Typer()` receives several other parameters for other things, we'll see that later.
-
-You will also see how to use "Callbacks" later, and those include a way to add this same help message in a function docstring.
+Later you'll see how to use a [callback](./callback.md) to give your app a description with a docstring.
 
 ///
 
-## Overwrite command help
+## Command description and summary
 
-You will probably be better adding the help text as a docstring to your functions, but if for some reason you wanted to overwrite it, you can use the `help` function argument passed to `@app.command()`:
+You can set a short `summary` in `@app.command()` for the list of commands and keep the full description in the docstring.
 
-{* docs_src/commands/help/tutorial002.py hl[6,14] *}
+You can also override the description from the docstring by setting `description` in `@app.command()`.
+
+{* docs_src/commands/help/tutorial002.py hl[6,8:10,14,16:18] *}
 
 Check it:
 
 <div class="termy">
 
 ```console
-// Check the help
+// Check the list of commands
 $ uv run python main.py --help
 
-// Notice it uses the help passed to @app.command()
 Usage: main.py [OPTIONS] COMMAND [ARGS]...
 
 Options:
@@ -118,13 +117,36 @@ Options:
   --help                Show this message and exit.
 
 Commands:
-  create  Create a new user with username.
+  create  Create a user.
   delete  Delete a user with username.
 
-// It uses "Create a new user with username." instead of "Some internal utility function to create."
+// Now check the full description of create
+$ uv run python main.py create --help
+
+Usage: main.py create [OPTIONS] {username}
+
+  Create a new user with username.
+
+Arguments:
+  username <str>  [required]
+
+Options:
+  --help  Show this message and exit.
 ```
 
 </div>
+
+Notice that `create` shows its `summary` in the list of commands and its docstring when you run `create --help`.
+
+We didn't set a `summary` for `delete`, so Typer uses its `description` in both places.
+
+/// note
+
+Typer 0.36.0 added `description` and `summary` to `typer.Typer()`, `@app.command()`, `@app.callback()` and `app.add_typer()`. They replace the deprecated `help` and `short_help`, respectively.
+
+If you need to support older versions of Typer, you can still use `help` and `short_help`.
+
+///
 
 ## Deprecate a Command
 
@@ -221,13 +243,13 @@ Alternatively, you can disable it globally using an environmental variable `TYPE
 
 By default, `typer.Typer()` uses `rich_markup_mode="rich"`. You can use [Rich Console Markup](https://rich.readthedocs.io/en/stable/markup.html) in the docstring and in the descriptions of *CLI arguments* and *CLI options*.
 
-{* docs_src/commands/help/tutorial004.py hl[5,11,15:17,22,25,28] *}
+{* docs_src/commands/help/tutorial004.py hl[5,11,15:17,23,27,30] *}
 
 With that, you can use [Rich Console Markup](https://rich.readthedocs.io/en/stable/markup.html) to format the text in the docstring for the command `create`, make the word "`create`" bold and green, and even use an [emoji](https://rich.readthedocs.io/en/stable/markup.html#emoji).
 
 You can also use markup in the description of the `username` *CLI argument*.
 
-For `delete`, you can use Rich Markup in the command's help text and in the descriptions of `username` and `--force`.
+For `delete`, you can use Rich Markup in the descriptions of the command, `username` and `--force`.
 
 If you run the program and check the help, you will see that **Typer** uses **Rich** internally to format the help.
 
@@ -286,7 +308,7 @@ If you set `rich_markup_mode="markdown"` when creating the `typer.Typer()` app, 
 
 With that, you can use Markdown to format the text in the docstring for the command `create`, make the word "`create`" bold, show a list of items, and even use an [emoji](https://rich.readthedocs.io/en/stable/markup.html#emoji).
 
-And the same as before, the help text overwritten for the command `delete` can also use Markdown.
+You can also use Markdown in the `description` of the `delete` command.
 
 Check the help for the `create` command:
 

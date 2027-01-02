@@ -13,11 +13,11 @@ Use the [existing `Annotated` guidance](../SKILL.md#use-annotated). Keep positio
 
 Keep real defaults, including `= None` for omission. Keep a `default_factory` in the marker so it still runs at invocation. Preserve positional argument order. If removing `...` leaves a required option after a defaulted argument, a keyword-only option after `*` keeps the CLI order. Check direct Python callers before changing the function signature.
 
-## `help` in `typer.Argument()` and `typer.Option()`
+## `help` and `short_help`
 
-Suggest updating the minimum Typer version to `typer>=0.36.0` if needed. If the project needs to support older versions, keep `help`.
+Suggest updating the minimum Typer version to `typer>=0.36.0` if needed. If the project needs to support older versions, keep `help` and `short_help`.
 
-Otherwise, replace `help` with `description` in `typer.Argument()` and `typer.Option()`. Don't pass both. Keep `help` for apps, commands, callbacks and subcommands.
+Otherwise, replace `help` with `description` in `typer.Argument()`, `typer.Option()`, `typer.Typer()`, `@app.command()`, `@app.callback()` and `app.add_typer()`. Where you used `short_help`, replace it with `summary`. Don't pass both names for the same value.
 
 ## `min` and `max`
 

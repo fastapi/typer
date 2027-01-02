@@ -14,10 +14,10 @@ def test_help():
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
     assert "create" in result.output
-    assert "Create a new user with username." in result.output
+    assert "Create a user." in result.output
+    assert "Create a new user with username." not in result.output
     assert "delete" in result.output
     assert "Delete a user with username." in result.output
-    assert "Some internal utility function to create." not in result.output
     assert "Some internal utility function to delete." not in result.output
 
 
@@ -25,7 +25,7 @@ def test_help_create():
     result = runner.invoke(app, ["create", "--help"])
     assert result.exit_code == 0
     assert "Create a new user with username." in result.output
-    assert "Some internal utility function to create." not in result.output
+    assert "Create a user." not in result.output
 
 
 def test_help_delete():

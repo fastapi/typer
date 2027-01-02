@@ -4,7 +4,36 @@ from copy import copy
 from typing import Any, cast
 
 from ._typing import Annotated, get_args, get_origin, get_type_hints
-from .models import ArgumentInfo, OptionInfo, ParameterInfo, ParamMeta
+from .models import (
+    ArgumentInfo,
+    DefaultPlaceholder,
+    OptionInfo,
+    ParameterInfo,
+    ParamMeta,
+)
+
+
+def _resolve_help(
+    value: str | None, old_value: str | None, name: str, old_name: str
+) -> str | None:
+    # An explicit None can override a description or summary inherited from a sub-app.
+    if isinstance(old_value, DefaultPlaceholder):
+        return value
+    if isinstance(value, DefaultPlaceholder) or value is None:
+        return old_value
+    if old_value is not None:
+        raise TypeError(
+            f"Cannot specify both `{name}` and `{old_name}`. Use `{name}` instead."
+        )
+    return value
+
+
+def get_description(*, description: str | None, help: str | None) -> str | None:
+    return _resolve_help(description, help, "description", "help")
+
+
+def get_summary(*, summary: str | None, short_help: str | None) -> str | None:
+    return _resolve_help(summary, short_help, "summary", "short_help")
 
 
 def _param_type_to_user_string(param_type: type[ParameterInfo]) -> str:

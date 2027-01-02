@@ -1,3 +1,4 @@
+from functools import partial
 from typing import Annotated
 
 import pytest
@@ -17,6 +18,24 @@ runner = CliRunner()
 def test_conflicting_description_and_help(param):
     with pytest.raises(TypeError, match="Cannot specify both `description` and `help`"):
         param(description="", help="Who to greet")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        typer.Typer,
+        typer.Typer().command,
+        typer.Typer().callback,
+        partial(typer.Typer().add_typer, typer.Typer()),
+    ],
+)
+def test_conflicting_command_help(command):
+    with pytest.raises(TypeError, match="Cannot specify both `description` and `help`"):
+        command(description="", help="Manage users")
+    with pytest.raises(
+        TypeError, match="Cannot specify both `summary` and `short_help`"
+    ):
+        command(summary="Manage users", short_help="")
 
 
 @pytest.mark.parametrize("param", [typer.Argument, typer.Option])

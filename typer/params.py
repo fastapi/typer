@@ -7,19 +7,12 @@ from annotated_doc import Doc
 from . import _click
 from ._click.shell_completion import CompletionItem
 from .models import ArgumentInfo, OptionInfo
+from .utils import get_description
 
 if sys.version_info >= (3, 13):
     from warnings import deprecated
 else:
     from typing_extensions import deprecated
-
-
-def _get_help(*, description: str | None, help: str | None) -> str | None:
-    if description is not None and help is not None:
-        raise TypeError(
-            "Cannot specify both `description` and `help`. Use `description` instead."
-        )
-    return description if description is not None else help
 
 
 def _get_inclusive_bounds(
@@ -1010,7 +1003,7 @@ def Option(
         flag_value=flag_value,
         count=count,
         allow_from_autoenv=allow_from_autoenv,
-        help=_get_help(description=description, help=help),
+        help=get_description(description=description, help=help),
         hidden=hidden,
         show_choices=show_choices,
         show_envvar=show_envvar,
@@ -1856,7 +1849,7 @@ def Argument(
         show_default=show_default,
         show_choices=show_choices,
         show_envvar=show_envvar,
-        help=_get_help(description=description, help=help),
+        help=get_description(description=description, help=help),
         hidden=hidden,
         # Choice
         case_sensitive=case_sensitive,

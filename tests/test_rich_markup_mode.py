@@ -350,7 +350,7 @@ def test_markup_mode_epilog(mode):
     That's all folks!
     """
 
-    @app.command(help=help_string, epilog=epilog_string)
+    @app.command(description=help_string, epilog=epilog_string)
     def main():
         print("Hello World")
 
