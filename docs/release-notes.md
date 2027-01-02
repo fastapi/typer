@@ -4,6 +4,7 @@
 
 ### Features
 
+* ✨ Add `description` and `summary` for apps and commands, deprecate `help` and `short_help`. PR [#2101](https://github.com/fastapi/typer/pull/2101) by [@tiangolo](https://github.com/tiangolo).
 * ✨ Add `description` for CLI parameters and deprecate `help`. PR [#2094](https://github.com/fastapi/typer/pull/2094) by [@tiangolo](https://github.com/tiangolo).
 
 ## 0.35.0 (2026-12-31)
