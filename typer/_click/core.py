@@ -590,11 +590,15 @@ class Command(ABC):
 
     def get_help_option_names(self, ctx: Context) -> list[str]:
         """Returns the names for the help option."""
-        all_names = set(ctx.help_option_names)
+        used_names: set[str] = set()
         for param in self.params:
-            all_names.difference_update(param.opts)
-            all_names.difference_update(param.secondary_opts)
-        return list(all_names)
+            used_names.update(param.opts)
+            used_names.update(param.secondary_opts)
+        return list(
+            dict.fromkeys(
+                name for name in ctx.help_option_names if name not in used_names
+            )
+        )
 
     def get_help_option(self, ctx: Context) -> Union["TyperOption", None]:
         """Returns the help option object."""
