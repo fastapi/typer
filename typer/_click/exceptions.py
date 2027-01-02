@@ -57,10 +57,11 @@ class UsageError(ClickException):
         hint = ""
         if (
             self.ctx is not None
-            and self.ctx.command.get_help_option(self.ctx) is not None
+            and (help_option := self.ctx.command.get_help_option(self.ctx)) is not None
+            and help_option.opts
         ):
             command = self.ctx.command_path
-            option = self.ctx.help_option_names[0]
+            option = help_option.opts[0]
             hint = f"Try '{command} {option}' for help.\n"
         if self.ctx is not None:
             color = self.ctx.color

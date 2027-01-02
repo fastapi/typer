@@ -5,7 +5,7 @@ import typer
 import typer._completion_shared
 import typer.completion
 from typer import _click
-from typer.core import TyperCommand, TyperGroup, _split_opt
+from typer.core import MarkupMode, TyperCommand, TyperGroup, _split_opt
 from typer.testing import CliRunner
 
 runner = CliRunner()
@@ -475,3 +475,106 @@ def test_parameter_name_casing():
     result = runner.invoke(app, ["1", "3", "4", "7", "8", "--ARG5", "5", "--ARG9", "9"])
     assert result.exit_code != 0
     assert "No such option: --ARG9" in result.output
+
+
+@pytest.mark.parametrize("rich_markup_mode", ["rich", None])
+def test_shadowed_help_option_error_hint(rich_markup_mode: MarkupMode) -> None:
+    app = typer.Typer(
+        context_settings={"help_option_names": ["-h", "--help"]},
+        rich_markup_mode=rich_markup_mode,
+    )
+
+    @app.command()
+    def main(host: Annotated[str, typer.Option("-h", "--host")]) -> None:
+        pass  # pragma: no cover
+
+    result = runner.invoke(app, [])
+    assert result.exit_code == 2
+    assert "Try 'main --help' for help." in result.stderr
+    assert "Try 'main -h' for help." not in result.stderr
+
+
+@pytest.mark.parametrize("rich_markup_mode", ["rich", None])
+def test_shadowed_secondary_help_option_error_hint(
+    rich_markup_mode: MarkupMode,
+) -> None:
+    app = typer.Typer(
+        context_settings={"help_option_names": ["-h", "--help"]},
+        rich_markup_mode=rich_markup_mode,
+    )
+
+    @app.command()
+    def cmd(
+        name: str,
+        flag: Annotated[bool, typer.Option("--flag/-h")] = False,
+    ) -> None:
+        pass  # pragma: no cover
+
+    result = runner.invoke(app, [])
+    assert result.exit_code == 2
+    assert "Try 'cmd --help' for help." in result.stderr
+    assert "Try 'cmd -h' for help." not in result.stderr
+
+
+@pytest.mark.parametrize("rich_markup_mode", ["rich", None])
+def test_all_help_options_shadowed_omits_hint(
+    rich_markup_mode: MarkupMode,
+) -> None:
+    app = typer.Typer(
+        context_settings={"help_option_names": ["-h", "--help"]},
+        rich_markup_mode=rich_markup_mode,
+    )
+
+    @app.command()
+    def main(
+        host: Annotated[str, typer.Option("-h", "--host")],
+        help_mode: Annotated[bool, typer.Option("--help")] = False,
+    ) -> None:
+        pass  # pragma: no cover
+
+    result = runner.invoke(app, [])
+    assert result.exit_code == 2
+    assert "for help." not in result.stderr
+
+
+def test_help_option_names_preserves_order() -> None:
+    app = typer.Typer(
+        context_settings={"help_option_names": ["--help", "-h", "-?"]},
+    )
+
+    @app.command()
+    def main(
+        help_mode: Annotated[bool, typer.Option("--help")] = False,
+        name: str = typer.Argument(...),
+    ) -> None:
+        pass  # pragma: no cover
+
+    cli = typer.main.get_command(app)
+    ctx = _click.Context(cli, info_name="main", **cli.context_settings)
+    assert cli.get_help_option_names(ctx) == ["-h", "-?"]
+    help_option = cli.get_help_option(ctx)
+    assert help_option is not None
+    assert help_option.opts == ["-h", "-?"]
+
+    result = runner.invoke(app, [])
+    assert result.exit_code == 2
+    assert "Try 'main -h' for help." in result.stderr
+    assert "Try 'main --help' for help." not in result.stderr
+
+
+@pytest.mark.parametrize("rich_markup_mode", ["rich", None])
+def test_empty_help_option_opts_omits_hint(
+    rich_markup_mode: MarkupMode,
+) -> None:
+    app = typer.Typer(
+        context_settings={"help_option_names": ["help"]},
+        rich_markup_mode=rich_markup_mode,
+    )
+
+    @app.command()
+    def main(name: str) -> None:
+        pass  # pragma: no cover
+
+    result = runner.invoke(app, [], catch_exceptions=False)
+    assert result.exit_code == 2
+    assert "for help." not in result.stderr

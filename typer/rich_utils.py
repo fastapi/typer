@@ -690,11 +690,15 @@ def rich_format_error(self: _click.ClickException) -> None:
         # make sure that Rich won't treat [path] as markup
         console.print(highlighter(ctx.get_usage()), style=STYLE_USAGE_COMMAND)
 
-    if ctx is not None and ctx.command.get_help_option(ctx) is not None:
+    if (
+        ctx is not None
+        and (help_option := ctx.command.get_help_option(ctx)) is not None
+        and help_option.opts
+    ):
         console.print(
             RICH_HELP.format(
                 command_path=escape(ctx.command_path),
-                help_option=ctx.help_option_names[0],
+                help_option=escape(help_option.opts[0]),
             ),
             style=STYLE_ERRORS_SUGGESTION,
         )
