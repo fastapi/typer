@@ -346,6 +346,7 @@ def _main(
     standalone_mode: bool = True,
     windows_expand_args: bool = True,
     rich_markup_mode: MarkupMode = DEFAULT_MARKUP_MODE,
+    rich_expand: bool,
     **extra: Any,
 ) -> Any:
     # Originally copied from _click.main(), adopted to handle custom rich exceptions etc
@@ -388,7 +389,7 @@ def _main(
             if HAS_RICH and rich_markup_mode is not None:
                 from . import rich_utils
 
-                rich_utils.rich_format_error(e)
+                rich_utils.rich_format_error(e, expand=rich_expand)
             else:
                 e.show()
             sys.exit(e.exit_code)
@@ -1062,6 +1063,7 @@ class TyperCommand(_click.core.Command):
         # Rich settings
         rich_markup_mode: MarkupMode = DEFAULT_MARKUP_MODE,
         rich_help_panel: str | None = None,
+        rich_expand: bool = True,
     ) -> None:
         super().__init__(
             name=name,
@@ -1079,6 +1081,7 @@ class TyperCommand(_click.core.Command):
         )
         self.rich_markup_mode: MarkupMode = rich_markup_mode
         self.rich_help_panel = rich_help_panel
+        self.rich_expand = rich_expand
 
     def format_options(
         self, ctx: _click.Context, formatter: _click.HelpFormatter
@@ -1112,6 +1115,7 @@ class TyperCommand(_click.core.Command):
             standalone_mode=standalone_mode,
             windows_expand_args=windows_expand_args,
             rich_markup_mode=self.rich_markup_mode,
+            rich_expand=self.rich_expand,
             **extra,
         )
 
@@ -1128,6 +1132,7 @@ class TyperCommand(_click.core.Command):
             obj=self,
             ctx=ctx,
             markup_mode=self.rich_markup_mode,
+            expand=self.rich_expand,
         )
 
 
@@ -1145,6 +1150,7 @@ class TyperGroup(_click.Command):
         # Rich settings
         rich_markup_mode: MarkupMode = DEFAULT_MARKUP_MODE,
         rich_help_panel: str | None = None,
+        rich_expand: bool = True,
         suggest_commands: bool = True,
         # Click settings
         invoke_without_command: bool = False,
@@ -1156,6 +1162,7 @@ class TyperGroup(_click.Command):
         super().__init__(name=name, **attrs)
         self.rich_markup_mode: MarkupMode = rich_markup_mode
         self.rich_help_panel = rich_help_panel
+        self.rich_expand = rich_expand
         self.suggest_commands = suggest_commands
 
         # copied from Click's init
@@ -1345,6 +1352,7 @@ class TyperGroup(_click.Command):
             standalone_mode=standalone_mode,
             windows_expand_args=windows_expand_args,
             rich_markup_mode=self.rich_markup_mode,
+            rich_expand=self.rich_expand,
             **extra,
         )
 
@@ -1357,6 +1365,7 @@ class TyperGroup(_click.Command):
             obj=self,
             ctx=ctx,
             markup_mode=self.rich_markup_mode,
+            expand=self.rich_expand,
         )
 
     def list_commands(self, ctx: _click.Context) -> list[str]:
