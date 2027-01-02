@@ -6,7 +6,8 @@ Created after vendoring Click to ensure test coverage is back up to 100%.
 import io
 import os
 from contextlib import contextmanager
-from typing import Literal
+from enum import Enum
+from typing import Annotated, Literal
 
 import pytest
 import typer
@@ -310,6 +311,26 @@ def test_prompt():
     )
     assert "(a, b): " in result.stdout
     assert "[demo.txt]: " in result.stdout
+
+
+def test_prompt_enum_default_shows_value():
+    class Color(str, Enum):  # noqa: UP042
+        red = "red"
+        blue = "blue"
+
+    runner = CliRunner()
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        color: Annotated[Color, typer.Option(prompt=True)] = Color.red,
+    ):
+        typer.echo(color.value)
+
+    result = runner.invoke(app, [], input="\n")
+    assert result.exit_code == 0, result.output
+    assert "Color (red, blue) [red]: " in result.stdout
+    assert "red" in result.stdout
 
 
 def test_standalone_prompt(monkeypatch: pytest.MonkeyPatch) -> None:

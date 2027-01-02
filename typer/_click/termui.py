@@ -1,6 +1,7 @@
 import io
 from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager
+from enum import Enum
 from typing import IO, TYPE_CHECKING, Any, AnyStr, TextIO, TypeVar, overload
 
 from ..exceptions import Abort
@@ -71,6 +72,10 @@ def _build_prompt(
 def _format_default(default: Any) -> Any:
     if isinstance(default, (io.IOBase, LazyFile)) and hasattr(default, "name"):
         return default.name
+    if isinstance(default, Enum):
+        # Show the value users can type, as in the help text, rather than
+        # the ``Color.red`` repr of a str Enum member.
+        return default.value
 
     return default
 
