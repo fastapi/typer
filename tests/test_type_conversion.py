@@ -931,3 +931,20 @@ def test_metavar_preformatted_square_brackets() -> None:
     assert result.exit_code == 0
     assert "[VALUE]" in result.output
     assert "[[VALUE]]" not in result.output
+
+
+def test_datetime_formats_rejects_non_string_value() -> None:
+    app = typer.Typer()
+
+    @app.command()
+    def main(
+        value: Annotated[
+            datetime,
+            typer.Option(formats=["%Y-%m-%d"]),
+        ] = 12345,  # type: ignore[assignment]
+    ) -> None:
+        print(value)  # pragma: no cover
+
+    result = runner.invoke(app, [])
+    assert result.exit_code == 2
+    assert "12345 does not match the formats '%Y-%m-%d'." in result.output

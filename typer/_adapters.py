@@ -264,11 +264,12 @@ def _build_datetime_adapter(formats: Sequence[str] | None) -> TypeAdapter[dateti
     def parse_datetime(value: Any) -> datetime:
         if isinstance(value, datetime):
             return value
-        for format in formats:
-            try:
-                return datetime.strptime(value, format)
-            except ValueError:
-                continue
+        if isinstance(value, str):
+            for format in formats:
+                try:
+                    return datetime.strptime(value, format)
+                except ValueError:
+                    continue
         formats_str = ", ".join(map(repr, formats))
         raise ValueError(f"{value!r} does not match the formats {formats_str}.")
 
